@@ -21,6 +21,16 @@ EDGES_PATH = Path("corpus/graph_edges.yaml")
 
 
 def write_edges(path: Path, edges: list[dict], model: str) -> None:
+    existing = 0
+    if path.exists():
+        existing = len(load_edges(path).get("edges", []))
+        if existing > len(edges):
+            # refuse to shrink: a partial in-memory list must not clobber
+            # more complete on-disk state (crash or merge bug protection)
+            raise ValueError(
+                f"refusing to write {len(edges)} edges over {existing} "
+                f"in {path}"
+            )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(
         {"extraction_model": model, "edges": edges},

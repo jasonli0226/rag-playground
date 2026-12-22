@@ -151,6 +151,16 @@ def test_run_skips_reference_chunks(tmp_path, monkeypatch):
     assert seen == ["a_0"]
 
 
+def test_write_edges_refuses_to_shrink_existing_file(tmp_path):
+    path = tmp_path / "graph_edges.yaml"
+    graph_extract.write_edges(path, [
+        {"source": "A", "relation": "uses", "target": "B",
+         "source_chunk": "c1", "source_paper": "p", "status": "kept"},
+    ], model="m")
+    with pytest.raises(ValueError, match="refusing to write"):
+        graph_extract.write_edges(path, [], model="m")
+
+
 def test_run_batch_packs_chunks_into_one_call(tmp_path, monkeypatch):
     chunks = [
         {"id": f"p_{i}", "paper_arxiv_id": "p", "section": "1", "text": "t"}
