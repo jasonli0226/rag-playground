@@ -81,15 +81,21 @@ datasets; edges are typed relations (`introduces`, `builds_on`, `uses`,
 `cites`, `evaluated_on`, `variant_of`), each extracted by the LLM once at
 build time with its source chunk ID attached, hand-reviewed, and
 committed. At query time the pipeline matches the question's entities to
-nodes (exact/alias match, embedding fallback), expands the neighbourhood
-along relevant edge types, and returns the chunks those edges came from,
-in path order.
+nodes (word match), then retrieves in two layers:
+**anchors** — chunks the hybrid retriever already trusts that also sit
+on graph edges — plus the **chain**: paths ranked by how far they pass
+through anchor nodes and by architecture relations
+(`builds_on`/`introduces`/`uses`), whose edge chunks are the evidence a
+flat retriever cannot reach. When nothing anchors or matches, it falls
+back to the hybrid pipeline.
 
 **Strengths**: multi-hop questions that no flat retriever can answer.
 The demo's Q4 — *which paper does the paper that introduced ViT's
-text model cite for its sub-layer connections?* — names neither
-"Transformer" nor "residual": the answer is found by walking
-ViT → Transformer → He et al., three papers apart.
+text model follow for its sub-layer connections?* — is answered with
+the chain ViT → Transformer → Encoder → Residual Connection: the
+ViT chunk saying "we follow the original Transformer" and the
+Transformer chunk describing the two sub-layers sit three hops apart
+in the graph, and no single flat query surfaces both.
 **Failure modes**: only as good as the extracted graph (extraction
 quality is audited by hand); entity matching can fail on unseen
 phrasings; global "themes across the corpus" questions are out of scope

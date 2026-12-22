@@ -18,7 +18,7 @@ def run_cli(*argv):
 
 def test_load_questions_defaults():
     questions = compare.load_questions()
-    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3"]
+    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4"]
 
 
 def test_gold_metrics(tmp_path):
@@ -110,8 +110,18 @@ def test_compare_generation_failure_does_not_abort_run(tmp_path, monkeypatch):
     assert trace["runs"][1]["answer"]["text"] == "ok"
 
 
-def test_cli_ask_dispatch(monkeypatch, capsys):
+def test_graphrag_pipeline_registered(monkeypatch, capsys):
+    from ragdemo import cli as cli_mod
 
+    monkeypatch.setitem(
+        cli_mod.PIPELINES, "graphrag",
+        lambda q, k, **kw: [("g_1", "p", "s", 0.9, "t")])
+    run_cli("pipeline", "--type", "graphrag", "--question", "q",
+            "--k", "3")
+    assert "g_1" in capsys.readouterr().out
+
+
+def test_cli_ask_dispatch(monkeypatch, capsys):
     rows = [("a", "p1", "s", 0.9, "text about the answer")]
 
     def fake_retrieve(q, k, **kw):

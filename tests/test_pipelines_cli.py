@@ -31,7 +31,7 @@ def test_cli_lists_pipeline_subcommand():
 
 def test_cli_invalid_pipeline_type_rejected():
     with pytest.raises(SystemExit):
-        run_cli("pipeline", "--type", "graphrag", "--question", "q")
+        run_cli("pipeline", "--type", "nonexistent", "--question", "q")
 
 
 def test_cli_pipeline_k_nonpositive_errors(monkeypatch, capsys):
