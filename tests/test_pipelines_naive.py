@@ -2,7 +2,7 @@
 
 import pytest
 
-from ragdemo.pipelines import naive
+from rag_playground.pipelines import naive
 
 VECTOR_ROWS = [
     ("1706.03762_0", "1706.03762", "abstract", 0.91, "attention is all you need"),

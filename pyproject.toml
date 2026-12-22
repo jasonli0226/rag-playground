@@ -1,5 +1,5 @@
 [project]
-name = "ragdemo"
+name = "rag_playground"
 version = "0.1.0"
 description = "Compare five types of RAG over a shared deep-learning-paper corpus"
 readme = "README.md"
@@ -27,7 +27,7 @@ dev = [
 markers = ["pgvector: tests that run against a real pgvector database (opt-in)"]
 
 [tool.uv.build-backend]
-module-name = "ragdemo"
+module-name = "rag_playground"
 module-root = ""
 
 [build-system]

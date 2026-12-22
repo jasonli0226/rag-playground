@@ -2,7 +2,7 @@
 
 import pytest
 
-from ragdemo import graph_extract, index
+from rag_playground import graph_extract, index
 
 
 def test_edges_yaml_round_trip(tmp_path):

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 MODEL_ID = "cross-encoder/ms-marco-MiniLM-L-6-v2"
-# Pinned like the embedder in ragdemo.index; resolve at first real run
+# Pinned like the embedder in rag_playground.index; resolve at first real run
 # and record in README.
 MODEL_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"  # ms-marco-MiniLM-L-6-v2 main, resolved from HF hub 2026-12-28
 

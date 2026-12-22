@@ -7,8 +7,8 @@ import re
 import sys
 from pathlib import Path
 
-from ragdemo import db
-from ragdemo.bm25 import build, save
+from rag_playground import db
+from rag_playground.bm25 import build, save
 
 CACHE_DIR = Path("corpus/cache")
 

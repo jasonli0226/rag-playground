@@ -15,7 +15,7 @@ from pathlib import Path
 
 import yaml
 
-from ragdemo.generate import answer
+from rag_playground.generate import answer
 
 EDGES_PATH = Path("corpus/graph_edges.yaml")
 
@@ -152,8 +152,8 @@ def extract_chunk_edges(chunk: dict) -> list[dict]:
 
 
 def load_chunks() -> list[dict]:
-    from ragdemo.index import is_reference_section
-    from ragdemo.index import load_chunks as _load
+    from rag_playground.index import is_reference_section
+    from rag_playground.index import load_chunks as _load
 
     return [c for c in _load()
             if not is_reference_section(c.get("section", ""))]
@@ -161,7 +161,7 @@ def load_chunks() -> list[dict]:
 
 def run(path: Path = EDGES_PATH, model: str | None = None,
         papers: list[str] | None = None, batch_size: int = 1) -> int:
-    from ragdemo.generate import load_config
+    from rag_playground.generate import load_config
 
     model = model or load_config()["model"]
 

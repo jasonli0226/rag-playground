@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from ragdemo.search import vector_search
+from rag_playground.search import vector_search
 
 
 def retrieve(question: str, k: int, *, search_fn=vector_search):

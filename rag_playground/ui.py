@@ -13,9 +13,9 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from ragdemo import generate, graphrag
-from ragdemo.compare import gold_metrics, load_questions
-from ragdemo.pipelines import advanced, agentic, hybrid, naive
+from rag_playground import generate, graphrag
+from rag_playground.compare import gold_metrics, load_questions
+from rag_playground.pipelines import advanced, agentic, hybrid, naive
 
 PIPELINES = {
     "naive": naive.retrieve,
@@ -147,7 +147,7 @@ def make_server(addr: tuple[str, int]) -> ThreadingHTTPServer:
 
 INDEX_HTML = """<!doctype html>
 <html>
-<head><meta charset="utf-8"><title>ragdemo</title>
+<head><meta charset="utf-8"><title>rag_playground</title>
 <style>
  body { font-family: sans-serif; margin: 2rem auto; max-width: 72rem; }
  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1rem; }

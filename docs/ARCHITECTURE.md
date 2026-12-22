@@ -1,4 +1,4 @@
-# Architecture: RAG Types Demo
+# Architecture: RAG Playground
 
 Status: design only. No implementation yet.
 

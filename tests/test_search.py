@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ragdemo import search as search_mod
+from rag_playground import search as search_mod
 
 CHUNKS = [
     {"id": "1706.03762_0", "paper_arxiv_id": "1706.03762",
@@ -30,7 +30,7 @@ def test_cli_lists_new_subcommands():
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        ["uv", "run", "python", "-m", "ragdemo", "--help"],
+        ["uv", "run", "python", "-m", "rag_playground", "--help"],
         capture_output=True, text=True, cwd=root, check=False,
     )
     assert result.returncode == 0
@@ -157,9 +157,9 @@ def test_search_unreachable_db_fails(cache, monkeypatch, capsys):
 def test_invalid_mode_rejected(cache):
     import sys
 
-    from ragdemo.cli import main
+    from rag_playground.cli import main
     argv = sys.argv
-    sys.argv = ["ragdemo", "search", "q", "--mode", "hybrid"]
+    sys.argv = ["rag_playground", "search", "q", "--mode", "hybrid"]
     try:
         with pytest.raises(SystemExit):
             main()
@@ -168,7 +168,7 @@ def test_invalid_mode_rejected(cache):
 
 
 def test_chunk_ids_stable_order(cache):
-    from ragdemo.bm25 import build
+    from rag_playground.bm25 import build
     built = build(CHUNKS, lambda tok: tok)
     assert built["ids"] == [c["id"] for c in CHUNKS]
 

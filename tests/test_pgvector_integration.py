@@ -1,8 +1,8 @@
 """Opt-in integration test against a real pgvector database.
 
-Run only when RAGDEMO_PGVECTOR_TEST=1 and the compose database is up:
+Run only when RAGPLAYGROUND_PGVECTOR_TEST=1 and the compose database is up:
 
-    RAGDEMO_PGVECTOR_TEST=1 uv run pytest -m pgvector
+    RAGPLAYGROUND_PGVECTOR_TEST=1 uv run pytest -m pgvector
 """
 
 import os
@@ -12,14 +12,14 @@ import pytest
 pytestmark = pytest.mark.pgvector
 
 requires_db = pytest.mark.skipif(
-    os.environ.get("RAGDEMO_PGVECTOR_TEST") != "1",
-    reason="set RAGDEMO_PGVECTOR_TEST=1 with docker compose up to run",
+    os.environ.get("RAGPLAYGROUND_PGVECTOR_TEST") != "1",
+    reason="set RAGPLAYGROUND_PGVECTOR_TEST=1 with docker compose up to run",
 )
 
 
 @pytest.fixture
 def conn():
-    from ragdemo import db
+    from rag_playground import db
 
     if not db.database_url():
         pytest.skip("no DATABASE_URL")
@@ -37,7 +37,7 @@ def conn():
 
 @requires_db
 def test_pgvector_integration_roundtrip(conn):
-    from ragdemo import db
+    from rag_playground import db
 
     db.check_embedding_dim(conn)
     vec = [0.1] * db.EMBEDDING_DIM
@@ -69,8 +69,8 @@ def test_vector_search_casts_query_to_vector(conn):
     # pgvector has no <=> operator for float lists; the query must be
     # cast to vector for the search to run at all (regression for the
     # "operator does not exist: vector <=> double precision[]" failure).
-    from ragdemo import db
-    from ragdemo.search import vector_search
+    from rag_playground import db
+    from rag_playground.search import vector_search
 
     db.check_embedding_dim(conn)
     vec = [1.0] + [0.0] * (db.EMBEDDING_DIM - 1)

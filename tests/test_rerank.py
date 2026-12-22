@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ragdemo import search as search_mod
+from rag_playground import search as search_mod
 
 CHUNKS = [
     {"id": "1706.03762_0", "paper_arxiv_id": "1706.03762",
@@ -45,7 +45,7 @@ def test_with_metadata_stale_pickle(cache, capsys):
 
 
 def test_rerank_orders_by_scorer():
-    from ragdemo.rerank import rerank
+    from rag_playground.rerank import rerank
 
     chunks = [
         ("a", "p1", "s", 0.9, "first"),
@@ -59,7 +59,7 @@ def test_rerank_orders_by_scorer():
 
 
 def test_crossencoder_revision_pinned():
-    from ragdemo import rerank as rerank_mod
+    from rag_playground import rerank as rerank_mod
 
     assert rerank_mod.MODEL_ID == "cross-encoder/ms-marco-MiniLM-L-6-v2"
     assert isinstance(rerank_mod.MODEL_REVISION, str)

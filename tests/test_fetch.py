@@ -1,10 +1,10 @@
-"""Tests for ragdemo.fetch with an injected httpx client."""
+"""Tests for rag_playground.fetch with an injected httpx client."""
 
 import httpx
 import pytest
 
-from ragdemo import fetch
-from ragdemo.models import load_manifest
+from rag_playground import fetch
+from rag_playground.models import load_manifest
 
 MANIFEST = load_manifest()
 

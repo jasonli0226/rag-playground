@@ -5,7 +5,7 @@ from pathlib import Path
 
 import httpx
 
-from ragdemo.models import load_manifest
+from rag_playground.models import load_manifest
 
 CACHE_DIR = Path("corpus/cache")
 

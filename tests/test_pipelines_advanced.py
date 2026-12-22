@@ -2,7 +2,7 @@
 
 import pytest
 
-from ragdemo.pipelines import advanced
+from rag_playground.pipelines import advanced
 
 VEC = [
     ("a", "p1", "s", 0.9, "text a"),

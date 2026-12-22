@@ -1,6 +1,6 @@
 """Test for the graph-extract CLI subcommand."""
 
-from ragdemo import graph_extract, index
+from rag_playground import graph_extract, index
 from tests.test_compare import run_cli
 
 

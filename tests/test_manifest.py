@@ -1,11 +1,11 @@
-"""Tests for corpus/manifest.yaml and ragdemo.models."""
+"""Tests for corpus/manifest.yaml and rag_playground.models."""
 
 import re
 from pathlib import Path
 
 import yaml
 
-from ragdemo.models import Paper, load_manifest
+from rag_playground.models import Paper, load_manifest
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "corpus" / "manifest.yaml"

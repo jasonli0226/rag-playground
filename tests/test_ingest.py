@@ -1,10 +1,10 @@
-"""Tests for ragdemo.ingest with an injected text extractor."""
+"""Tests for rag_playground.ingest with an injected text extractor."""
 
 import json
 
 import pytest
 
-from ragdemo import ingest
+from rag_playground import ingest
 
 
 def fake_extract(pdf_path):

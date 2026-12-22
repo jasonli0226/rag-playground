@@ -1,7 +1,7 @@
 # Corpus manifest: bibliographic metadata only. Abstracts and excerpts are
 # not stored; every arXiv page checked for this design lists the arXiv
 # non-exclusive distribution license, which does not grant redistribution
-# rights. PDFs are fetched locally by `ragdemo fetch` into corpus/cache/
+# rights. PDFs are fetched locally by `rag_playground fetch` into corpus/cache/
 # (gitignored) and are not committed.
 papers:
   - arxiv_id: "1706.03762"

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from ragdemo import index as index_mod
+from rag_playground import index as index_mod
 
 CHUNKS = [
     {"id": "1706.03762_0", "paper_arxiv_id": "1706.03762",

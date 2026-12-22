@@ -16,8 +16,8 @@ from pathlib import Path
 import httpx
 import yaml
 
-from ragdemo import generate
-from ragdemo.pipelines import advanced, agentic, hybrid, naive
+from rag_playground import generate
+from rag_playground.pipelines import advanced, agentic, hybrid, naive
 
 PIPELINES = {
     "naive": naive.retrieve,

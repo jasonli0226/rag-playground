@@ -75,7 +75,7 @@ def _parse(raw: str) -> dict:
 
 
 def _call_llm(prompt: str, config: dict) -> str:
-    from ragdemo.generate import GenerationError, chat
+    from rag_playground.generate import GenerationError, chat
 
     try:
         text, _usage = chat([{"role": "user", "content": prompt}], config)
@@ -176,8 +176,8 @@ def _select(collected: list, k: int, llm_fn, question: str) -> list:
 def retrieve(question: str, k: int, **kwargs) -> tuple[list, dict]:
     """Return (final evidence, full trace); the trace is part of the
     output per DESIGN §5.5 and feeds the compare metrics."""
-    from ragdemo.generate import load_config
-    from ragdemo.pipelines.hybrid import retrieve as hybrid_retrieve
+    from rag_playground.generate import load_config
+    from rag_playground.pipelines.hybrid import retrieve as hybrid_retrieve
 
     def hybrid_fn(q, n):
         return hybrid_retrieve(q, n)
