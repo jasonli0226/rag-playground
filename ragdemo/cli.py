@@ -50,6 +50,8 @@ def main() -> None:
     graph_extract_parser.add_argument("--out", default="corpus/graph_edges.yaml")
     graph_extract_parser.add_argument("--papers", default=None,
                                       help="comma-separated arXiv IDs")
+    graph_extract_parser.add_argument("--batch-size", type=int, default=1,
+                                      help="chunks per LLM call")
     args = parser.parse_args()
     if args.command == "fetch":
         ragdemo.fetch.run()
@@ -80,7 +82,8 @@ def main() -> None:
         ragdemo.compare.run()
     elif args.command == "graph-extract":
         papers = args.papers.split(",") if args.papers else None
-        ragdemo.graph_extract.run(path=Path(args.out), papers=papers)
+        ragdemo.graph_extract.run(path=Path(args.out), papers=papers,
+                                  batch_size=args.batch_size)
 
 
 if __name__ == "__main__":

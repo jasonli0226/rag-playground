@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import sys
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 
 import yaml
@@ -56,32 +57,75 @@ def parse_edges(text: str, chunk_id: str) -> list:
         ) from exc
 
 
-def extract_chunk_edges(chunk: dict) -> list[dict]:
+def build_prompt(body: str, batch: bool) -> str:
     prompt = (
         "You are building a knowledge graph of deep learning papers.\n"
-        "From the chunk below, extract entities (papers, architectures, "
-        "models, methods, components, datasets) and the relations between "
-        f"them. Allowed relations: {', '.join(sorted(VALID_RELATIONS))}.\n"
+        "From the chunk(s) below, extract entities (papers, "
+        "architectures, models, methods, components, datasets) and the "
+        "relations between them. Allowed relations: "
+        f"{', '.join(sorted(VALID_RELATIONS))}.\n"
         "cites: paper -> paper. introduces: paper -> architecture or "
         "method. builds_on / uses: architecture -> architecture or method. "
         "evaluated_on: model -> dataset. variant_of: model variant -> model "
         "(for example ViT-L/16 -> ViT).\n"
         'Reply with only a JSON array of objects with keys "source", '
-        '"relation", "target". Use short canonical names ("Transformer", '
-        '"ResNet"). Empty array if nothing applies.\n\n'
-        f'Chunk {chunk["id"]} of paper {chunk["paper_arxiv_id"]} '
-        f'(section {chunk["section"]}):\n{chunk["text"]}'
+        '"relation", "target"'
+        + (', "source_chunk" (the exact chunk ID the edge came from)'
+           if batch else "")
+        + '. Use short canonical names ("Transformer", "ResNet"). '
+        "Empty array if nothing applies.\n\n" + body
     )
+    return prompt
+
+
+def _ask(prompt: str, label: str) -> list:
     result = answer(prompt)
     try:
-        edges = parse_edges(result["text"], chunk["id"])
+        return parse_edges(result["text"], label)
     except ExtractionError:
         # one bounded retry with a stricter instruction; two failures stop
         result = answer(
             prompt + "\n\nYour previous reply was not parseable JSON. "
             "Reply with ONLY a JSON array, no prose, no markdown fences."
         )
-        edges = parse_edges(result["text"], chunk["id"])
+        return parse_edges(result["text"], label)
+
+
+def extract_batch_edges(chunks: list[dict]) -> list[dict]:
+    """Extract edges from several chunks in one LLM call."""
+    blocks = []
+    for chunk in chunks:
+        blocks.append(
+            f'Chunk {chunk["id"]} of paper {chunk["paper_arxiv_id"]} '
+            f'(section {chunk["section"]}):\n{chunk["text"]}'
+        )
+    edges = _ask(build_prompt("\n\n".join(blocks), batch=True), chunks[0]["id"])
+    out = []
+    valid_chunks = {c["id"] for c in chunks}
+    for e in edges:
+        if e.get("relation") not in VALID_RELATIONS:
+            continue
+        if e.get("source_chunk") not in valid_chunks:
+            # misattributed edge: drop it rather than guess its source
+            continue
+        chunk = next(c for c in chunks if c["id"] == e["source_chunk"])
+        out.append({
+            "source": e["source"],
+            "relation": e["relation"],
+            "target": e["target"],
+            "source_chunk": chunk["id"],
+            "source_paper": chunk["paper_arxiv_id"],
+            "status": "kept",
+        })
+    return out
+
+
+def extract_chunk_edges(chunk: dict) -> list[dict]:
+    """Extract edges from one chunk; each edge gets this chunk's ID."""
+    edges = _ask(build_prompt(
+        f'Chunk {chunk["id"]} of paper {chunk["paper_arxiv_id"]} '
+        f'(section {chunk["section"]}):\n{chunk["text"]}', batch=False),
+        chunk["id"])
     out = []
     for e in edges:
         if e.get("relation") not in VALID_RELATIONS:
@@ -106,7 +150,7 @@ def load_chunks() -> list[dict]:
 
 
 def run(path: Path = EDGES_PATH, model: str | None = None,
-        papers: list[str] | None = None) -> int:
+        papers: list[str] | None = None, batch_size: int = 1) -> int:
     from ragdemo.generate import load_config
 
     model = model or load_config()["model"]
@@ -121,17 +165,34 @@ def run(path: Path = EDGES_PATH, model: str | None = None,
             print(f"resuming: {len(done)} chunk(s) already extracted",
                   file=sys.stderr)
     edges = []
-    for i, chunk in enumerate(chunks):
-        if chunk["id"] in done:
-            edges.extend(done[chunk["id"]])
-            continue
-        print(f"extracting {i + 1}/{len(chunks)}: {chunk['id']}",
-              file=sys.stderr)
-        new = extract_chunk_edges(chunk)
-        edges.extend(new)
-        done[chunk["id"]] = new
-        # write after every chunk: a crash costs at most one re-run
-        write_edges(path, edges, model=model)
+    pending = [c for c in chunks if c["id"] not in done]
+    edges.extend(e for c in chunks if c["id"] in done
+                 for e in done[c["id"]])
+
+    def work(batch: list[dict]) -> list[dict]:
+        return extract_batch_edges(batch) if len(batch) > 1 \
+            else extract_chunk_edges(batch[0])
+
+    batches = [pending[i:i + batch_size]
+               for i in range(0, len(pending), batch_size)]
+    completed = 0
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {pool.submit(work, b): b for b in batches}
+        for future in as_completed(futures):
+            batch = futures[future]
+            try:
+                new = future.result()
+            except (ExtractionError, RuntimeError, ValueError) as exc:
+                print(f"error in batch starting {batch[0]['id']}: {exc}",
+                      file=sys.stderr)
+                continue
+            edges.extend(new)
+            for e in new:
+                done.setdefault(e["source_chunk"], []).append(e)
+            completed += len(batch)
+            print(f"{completed}/{len(pending)} chunks done", file=sys.stderr)
+            # write after every batch: a crash costs at most one batch
+            write_edges(path, edges, model=model)
     write_edges(path, edges, model=model)
     scope = f" of {len(chunks)} chunk(s)" + (
         f" (papers: {', '.join(papers)})" if papers else "")

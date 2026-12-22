@@ -151,6 +151,34 @@ def test_run_skips_reference_chunks(tmp_path, monkeypatch):
     assert seen == ["a_0"]
 
 
+def test_run_batch_packs_chunks_into_one_call(tmp_path, monkeypatch):
+    chunks = [
+        {"id": f"p_{i}", "paper_arxiv_id": "p", "section": "1", "text": "t"}
+        for i in range(5)
+    ]
+    prompts = []
+
+    def fake_answer(question, evidence=None, config=None):
+        prompts.append(question)
+        # one edge per chunk, tagged with the right chunk id
+        lines = [l for l in question.splitlines() if l.startswith("Chunk ")]
+        parts = ", ".join(
+            f'{{"source": "S{i}", "relation": "uses", "target": "T{i}", '
+            f'"source_chunk": "{l.split()[1]}"}}'
+            for i, l in enumerate(lines))
+        return {"text": f"[{parts}]", "model": "m", "usage": {}}
+
+    monkeypatch.setattr(graph_extract, "answer", fake_answer)
+    monkeypatch.setattr(index, "load_chunks", lambda: chunks)
+    path = tmp_path / "graph_edges.yaml"
+    graph_extract.run(path=path, model="m", batch_size=4)
+    assert len(prompts) == 2  # 5 chunks -> batches of 4 then 1
+    loaded = graph_extract.load_edges(path)
+    assert len(loaded["edges"]) == 5
+    assert {e["source_chunk"] for e in loaded["edges"]} == {
+        "p_0", "p_1", "p_2", "p_3", "p_4"}
+
+
 def test_run_resumes_from_partial_output(tmp_path, monkeypatch):
     """Extraction over 2224 chunks is slow and costs money: a crash must
     not lose finished chunks, so the run skips chunks already in the file."""
