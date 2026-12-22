@@ -69,7 +69,9 @@ def build_prompt(question: str, evidence: list[tuple]) -> str:
     return "\n".join(lines)
 
 
-def answer(question: str, evidence: list[tuple], config: dict | None = None) -> dict:
+def answer(question: str, evidence: list[tuple] | None = None,
+           config: dict | None = None) -> dict:
+    evidence = evidence or []
     config = config or load_config()
     response = httpx.post(
         f"{config['base_url'].rstrip('/')}/chat/completions",
