@@ -166,6 +166,18 @@ Outputs: a Markdown comparison report (one table per question, plus a summary gr
 
 Scoring is deliberately simple: gold-evidence hit and rank, plus a human read of the answers. No automated answer grading in the first version.
 
+## 7.1 Question interface
+
+The comparison report is for a prepared run. The demo also needs a way for a person to try a question themselves.
+
+- **Choose a provided question.** The page lists Q1 to Q5. Selecting one runs that question.
+- **Type a question.** The person can enter their own question about the same paper corpus.
+- **Compare the types.** One submission runs the question through all five types and shows them side by side: retrieved evidence, retrieval steps, and timing, plus the generated answer when generation is on.
+- **Gold evidence.** Shown only for a provided question, which has labelled gold evidence. A typed question has no gold label, so gold hit and gold rank are not shown.
+- **Not a conversation.** Each question is independent. The interface does not keep a chat history or use earlier turns to rewrite the next question. Agentic RAG may still search more than once inside that one question.
+
+Planned form: a small local web page in Python, started with `uv run python -m ragdemo ui`. The exact UI library is not chosen yet. The command-line runner remains for the full comparison across the provided questions.
+
 ## 8. Stack, models, and keys (planned)
 
 - Embeddings: a small local sentence-transformers model, for example `all-MiniLM-L6-v2`. A model trained on scientific text is an option if general embeddings struggle with paper language.
@@ -208,7 +220,8 @@ rag-types-demo/
 │   │   └── agentic.py
 │   ├── generate.py            # optional generation
 │   ├── compare.py             # runner and report writer
-│   └── cli.py
+│   ├── cli.py
+│   └── ui.py                  # local page: provided question or typed question
 ├── results/                   # reports and traces from real runs
 └── tests/                     # small checks on chunking, fusion, gold labels
 ```
@@ -221,7 +234,8 @@ rag-types-demo/
 - Full Microsoft GraphRAG indexing and community summaries
 - Other RAG variants: corrective, self, adaptive, multimodal
 - Figures, tables, and equations as retrieval targets (text only in the first version)
-- A web UI; the first output is a Markdown and JSON report
+- A hosted or multi-user web app. The planned interface is a local page for one person at a time
+- Multi-turn chat history
 - Production concerns such as access control, scale, and evaluation on internal data
 
 ## 11. Open decisions

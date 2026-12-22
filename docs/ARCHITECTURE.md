@@ -10,6 +10,7 @@ flowchart LR
   F --> I[Extract text and chunk<br/>shared]
   C[(Deep learning papers<br/>15 arXiv papers)] --> F
   Q[Demo questions<br/>with gold evidence] --> R[Comparison runner]
+  U[Local question page<br/>provided or typed question] --> R
   I --> V[Chunk embeddings<br/>Postgres + pgvector]
   I --> B[BM25 in Python]
   I --> G[Papers, architectures, methods, citations<br/>lightweight local graph]
@@ -100,6 +101,7 @@ flowchart TB
 | Agentic controller | Decide, search, assess, reformulate, stop; record the trace |
 | Generator | Optional; shared prompt template so answers differ only by evidence |
 | Comparison runner | Run the grid of questions and types, score gold hits, write the report |
+| Question interface | Local page where a person chooses a provided question or types one, then sees the five types side by side. Typed questions have no gold labels |
 
 ## Common result shape
 

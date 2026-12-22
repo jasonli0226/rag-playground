@@ -110,6 +110,19 @@ uv run python -m ragdemo ask --type hybrid --question Q3
 
 Generation is planned to be optional. If no LLM is configured, the demo still runs retrieval and writes the comparison with answers marked as not generated.
 
+## Planned question interface (not implemented)
+
+People using the demo should be able to choose one of the provided questions (Q1 to Q5) or type their own question. The planned interface is a small local web page in Python, not a multi-turn chat. Each question is answered on its own.
+
+The page shows the five RAG types side by side for that question: retrieved evidence, steps, and timing, plus the answer if generation is on. For a provided question, it also shows whether the gold evidence was retrieved. A question someone types has no gold label, so those columns are left blank rather than guessed.
+
+```bash
+# planned: open the local question interface
+uv run python -m ragdemo ui
+```
+
+The command-line comparison above stays available for a full run of every provided question through every type.
+
 ## Reading the comparison
 
 1. Start with **Q1**. If naive RAG already retrieves the gold passage, the extra cost of the other types buys nothing for plain lookups.
