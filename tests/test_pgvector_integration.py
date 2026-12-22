@@ -25,6 +25,10 @@ def conn():
         pytest.skip("no DATABASE_URL")
     c = db.connect()
     db.apply_schema(c)
+    # Tests assume an empty table; the real index may be loaded.
+    with c.cursor() as cur:
+        cur.execute("TRUNCATE TABLE chunks")
+    c.commit()
     yield c
     with c.cursor() as cur:
         cur.execute("TRUNCATE TABLE chunks")
@@ -47,8 +51,8 @@ def test_pgvector_integration_roundtrip(conn):
     with conn.cursor() as cur:
         cur.execute(
             """SELECT id, paper_arxiv_id, section, text,
-                      1 - (embedding <=> %s) AS score
-               FROM chunks ORDER BY embedding <=> %s LIMIT 1""",
+                      1 - (embedding <=> %s::vector) AS score
+               FROM chunks ORDER BY embedding <=> %s::vector LIMIT 1""",
             (vec, vec),
         )
         row = cur.fetchone()
@@ -58,3 +62,25 @@ def test_pgvector_integration_roundtrip(conn):
     assert row[2] == "test section"
     assert row[3] == "embedding round trip"
     assert row[4] == pytest.approx(1.0, abs=1e-6)
+
+
+@requires_db
+def test_vector_search_casts_query_to_vector(conn):
+    # pgvector has no <=> operator for float lists; the query must be
+    # cast to vector for the search to run at all (regression for the
+    # "operator does not exist: vector <=> double precision[]" failure).
+    from ragdemo import db
+    from ragdemo.search import vector_search
+
+    db.check_embedding_dim(conn)
+    vec = [1.0] + [0.0] * (db.EMBEDDING_DIM - 1)
+    with conn.cursor() as cur:
+        cur.execute(
+            """INSERT INTO chunks (id, paper_arxiv_id, section, ordinal, text, embedding)
+               VALUES (%s, %s, %s, %s, %s, %s)""",
+            ("test_1", "8888.88888", "cast test", 0, "cast regression", vec),
+        )
+    conn.commit()
+    rows = vector_search("anything", 1)
+    assert len(rows) == 1
+    assert rows[0][0] == "test_1"

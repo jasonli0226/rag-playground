@@ -34,9 +34,9 @@ def vector_search(query: str, n: int) -> list[tuple]:
     embedding = query_embedder(query)
     with conn.cursor() as cur:
         cur.execute(
-            """SELECT id, paper_arxiv_id, section, 1 - (embedding <=> %s) AS score, text
+            """SELECT id, paper_arxiv_id, section, 1 - (embedding <=> %s::vector) AS score, text
                FROM chunks
-               ORDER BY embedding <=> %s
+               ORDER BY embedding <=> %s::vector
                LIMIT %s""",
             (embedding, embedding, n),
         )
