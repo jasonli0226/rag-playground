@@ -2,7 +2,7 @@
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
-> **Status: scaffolding and corpus pipeline implemented** (`fetch`, `ingest`); indexes, pipelines, and comparison are not yet built. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
+> **Status: scaffolding, corpus pipeline, and shared indexes implemented** (`fetch`, `ingest`, `index`, `search`); pipelines, and comparison are not yet built. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
 > This repository is private on `jasonli0226`.
 
 ## Why this demo
@@ -83,7 +83,7 @@ rag-types-demo/
 ├── corpus/
 │   ├── manifest.yaml       # citations, metadata, licenses; fetched papers stay local in cache/
 │   └── cache/              # gitignored: PDFs and chunks.jsonl
-├── ragdemo/                # CLI with fetch and ingest; pipelines and runner planned
+├── ragdemo/                # CLI: fetch, ingest, index, search; pipelines and runner planned
 ├── questions/              # planned: demo questions with gold evidence labels
 └── results/                # planned: comparison output from real runs
 ```
@@ -108,12 +108,60 @@ uv run python -m ragdemo ingest
 
 `fetch` skips PDFs already in `corpus/cache/`, and if any paper cannot be downloaded it lists the failed IDs and exits non-zero. `ingest` writes `corpus/cache/chunks.jsonl`, one JSON object per chunk with `id`, `paper_arxiv_id`, `section`, `text`, and `ordinal`. Chunking is section-aware where headings are detectable, otherwise fixed at about 800 characters with about 100 characters of overlap; very short fragments (under 80 characters) are dropped. Each manifest paper must already be in the cache before `ingest` runs.
 
+## Implemented: shared indexes
+
+`index` builds both retrieval indexes from the chunk file:
+
+```bash
+# Postgres must be up (docker compose up -d)
+uv run python -m ragdemo index
+```
+
+- **pgvector**: chunk rows + embeddings go into the `chunks` table
+  (schema created if missing; re-running truncates and refills in one
+  transaction). Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+  (384 dims), pinned to revision
+  `b25d303664d7aa3c9d6b2a5f15b57a1f60e0c8b7` so runs are reproducible;
+  the model downloads on first use.
+- **BM25**: built in Python and saved to `corpus/cache/bm25.pkl`.
+  The tokenizer lowercases, emits alphanumeric runs, and additionally
+  keeps identifier-style tokens whole (e.g. `ViT-L/16`, `BERT_LARGE`),
+  so exact model-name queries match; parts (`vit`, `l`, `16`) are
+  emitted too.
+- **Reference sections**: chunks whose section heading is a reference
+  list (`6 References`, `Bibliography`, …) are excluded from both
+  indexes; the excluded count is printed.
+- **Database URL**: `DATABASE_URL` env var, default
+  `postgres://ragdemo:ragdemo@localhost:5432/ragdemo` (matches
+  `docker-compose.yml`).
+
+`search` queries either index:
+
+```bash
+uv run python -m ragdemo search "shortcut connections resnet"          # vector top-5
+uv run python -m ragdemo search "ViT-L/16" --mode bm25                 # BM25 top-5
+uv run python -m ragdemo search "Adam warmup" --n 10                   # more results
+```
+
+Output per result: chunk id, paper id, section, score (cosine
+similarity for vector, raw BM25 for bm25), and the first ~120
+characters. Scores from the two modes are not comparable.
+
+The opt-in pgvector integration test runs against the real database
+when it is up:
+
+```bash
+RAGDEMO_PGVECTOR_TEST=1 uv run pytest -m pgvector
+```
+
 ## Planned ways to run (not implemented)
 
 ```bash
 # build shared indexes once
-uv run python -m ragdemo index
+# (done — see "Implemented: shared indexes" above)
+```
 
+```bash
 # run all questions through all five types and write the comparison
 uv run python -m ragdemo compare --out results/
 
