@@ -13,7 +13,7 @@ from ragdemo.bm25 import build, save
 CACHE_DIR = Path("corpus/cache")
 
 MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
-MODEL_REVISION = "b25d303664d7aa3c9d6b2a5f15b57a1f60e0c8b7"  # all-MiniLM-L6-v2 main
+MODEL_REVISION = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"  # all-MiniLM-L6-v2 main, resolved 2026-12-29 after the old pin 404'd (repo force-updated)
 
 
 def open_conn():

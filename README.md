@@ -123,8 +123,11 @@ uv run python -m ragdemo index
   update together). Embedding model:
   `sentence-transformers/all-MiniLM-L6-v2`
   (384 dims), pinned to revision
-  `b25d303664d7aa3c9d6b2a5f15b57a1f60e0c8b7` so runs are reproducible;
-  the model downloads on first use.
+  `1110a243fdf4706b3f48f1d95db1a4f5529b4d41` so runs are reproducible;
+  the model downloads on first use. (The previously pinned revision
+  `b25d303…` was removed from the Hugging Face hub in June 2026, so the
+  pin was re-resolved; already-built indexes should be rebuilt to stay
+  on one revision.)
 - **BM25**: built in Python and saved to `corpus/cache/bm25.pkl`.
   The tokenizer lowercases, emits alphanumeric runs, and additionally
   keeps identifier-style tokens whole (e.g. `ViT-L/16`, `BERT_LARGE`),
