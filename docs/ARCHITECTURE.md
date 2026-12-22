@@ -49,7 +49,7 @@ flowchart TB
     n1[Embed question] --> n2[Top-k vector search] --> n3[Generate]
   end
   subgraph Advanced
-    a1[Embed question] --> a2[Top-20 vector candidates] --> a3[Cross-encoder rescoring] --> a4[Top-k] --> a5[Generate]
+    a2[Top-N vector candidates<br/>(default 25)] --> a3[Cross-encoder rescoring] --> a4[Top-k] --> a5[Generate]
   end
   subgraph Hybrid
     h1[Vector top-n] --> h3[Reciprocal Rank Fusion]

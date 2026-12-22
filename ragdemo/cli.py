@@ -6,6 +6,14 @@ import ragdemo.fetch
 import ragdemo.index
 import ragdemo.ingest
 import ragdemo.search
+from ragdemo.pipelines import advanced, hybrid, naive
+
+PIPELINES = {
+    "naive": naive.retrieve,
+    "advanced": advanced.retrieve,
+    "hybrid": hybrid.retrieve,
+}
+CANDIDATES_DEFAULT = {"naive": None, "advanced": 25, "hybrid": 50}
 
 
 def main() -> None:
@@ -18,6 +26,12 @@ def main() -> None:
     search.add_argument("query")
     search.add_argument("--n", type=int, default=5, help="number of results (default 5)")
     search.add_argument("--mode", choices=["vector", "bm25"], default="vector")
+    pipeline = sub.add_parser("pipeline", help="run a retrieval pipeline")
+    pipeline.add_argument("--type", choices=sorted(PIPELINES), required=True)
+    pipeline.add_argument("--question", required=True)
+    pipeline.add_argument("--k", type=int, default=5, help="number of results (default 5)")
+    pipeline.add_argument("--candidates", type=int, default=None,
+                          help="candidate pool size (default: per type)")
     args = parser.parse_args()
     if args.command == "fetch":
         ragdemo.fetch.run()
@@ -27,6 +41,19 @@ def main() -> None:
         ragdemo.index.run()
     elif args.command == "search":
         ragdemo.search.run(args.query, n=args.n, mode=args.mode)
+    elif args.command == "pipeline":
+        kwargs = {}
+        default = CANDIDATES_DEFAULT[args.type]
+        if args.candidates is not None:
+            if default is None:
+                parser.error(f"--candidates does not apply to --type {args.type}")
+            kwargs["candidates"] = args.candidates
+        elif default is not None:
+            kwargs["candidates"] = default
+        results = PIPELINES[args.type](args.question, k=args.k, **kwargs)
+        for chunk_id, paper, section, score, text in results:
+            snippet = text[:120].replace("\n", " ")
+            print(f"{chunk_id}  {paper}  {section}  {score:.4f}  {snippet}")
 
 
 if __name__ == "__main__":
