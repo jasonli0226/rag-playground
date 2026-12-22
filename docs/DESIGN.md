@@ -1,0 +1,229 @@
+# Design: RAG Types Demo
+
+Status: design only. No implementation yet.
+
+## 1. Purpose
+
+Show, on one shared corpus of deep learning papers and one shared question set, how five RAG types differ in **what they retrieve**, **how many steps they take**, and **what they cost**. The demo is for teaching and for choosing a retrieval pattern, not for benchmarking production systems.
+
+## 2. Audience
+
+Jason's IT and AI team. Content should be professional and technical: name the components (bi-encoder, cross-encoder, BM25, RRF, entity graph, controller loop), show the retrieved evidence, and avoid marketing claims. Every figure shown must come from a real run.
+
+## 3. Corpus
+
+A set of **15 deep learning papers**. Titles, author lists, and first arXiv submission dates below were checked against each paper's arXiv abstract page on 22 Dec 2026. The year is the year of the first arXiv version.
+
+| # | Paper | Authors | Year | arXiv | Role in the demo |
+|---|---|---|---|---|---|
+| 1 | Attention Is All You Need | Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin | 2017 | [1706.03762](https://arxiv.org/abs/1706.03762) | Q1 gold (optimizer and warmup); Q4 middle link; Q5 hop 2 (positional encodings) |
+| 2 | BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding | Devlin, Chang, Lee, Toutanova | 2018 | [1810.04805](https://arxiv.org/abs/1810.04805) | Q5 hop 1; names `BERT_BASE` and `BERT_LARGE` |
+| 3 | Deep Residual Learning for Image Recognition | He, Zhang, Ren, Sun | 2015 | [1512.03385](https://arxiv.org/abs/1512.03385) | Q2 gold ("shortcut connections"); Q4 end link |
+| 4 | An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale | Dosovitskiy, Beyer, Kolesnikov, Weissenborn, Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, Houlsby | 2020 | [2010.11929](https://arxiv.org/abs/2010.11929) | Q3 gold (`ViT-L/16`); Q4 start |
+| 5 | Densely Connected Convolutional Networks | Huang, Liu, van der Maaten, Weinberger | 2016 | [1608.06993](https://arxiv.org/abs/1608.06993) | Q2 distractor: uses the phrase "skip connections" |
+| 6 | RoBERTa: A Robustly Optimized BERT Pretraining Approach | Liu, Ott, Goyal, Du, Joshi, Chen, Levy, Lewis, Zettlemoyer, Stoyanov | 2019 | [1907.11692](https://arxiv.org/abs/1907.11692) | Distractor: BERT variants, Adam, warmup |
+| 7 | ALBERT: A Lite BERT for Self-supervised Learning of Language Representations | Lan, Chen, Goodman, Gimpel, Sharma, Soricut | 2019 | [1909.11942](https://arxiv.org/abs/1909.11942) | Distractor: BERT variants |
+| 8 | Neural Machine Translation by Jointly Learning to Align and Translate | Bahdanau, Cho, Bengio | 2014 | [1409.0473](https://arxiv.org/abs/1409.0473) | Background: attention before the Transformer |
+| 9 | Sequence to Sequence Learning with Neural Networks | Sutskever, Vinyals, Le | 2014 | [1409.3215](https://arxiv.org/abs/1409.3215) | Background: sequence models |
+| 10 | Very Deep Convolutional Networks for Large-Scale Image Recognition | Simonyan, Zisserman | 2014 | [1409.1556](https://arxiv.org/abs/1409.1556) | Background: CNN depth |
+| 11 | Adam: A Method for Stochastic Optimization | Kingma, Ba | 2014 | [1412.6980](https://arxiv.org/abs/1412.6980) | Graph node for the optimizer; distractor for Q1 |
+| 12 | Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift | Ioffe, Szegedy | 2015 | [1502.03167](https://arxiv.org/abs/1502.03167) | Background: training technique |
+| 13 | Layer Normalization | Ba, Kiros, Hinton | 2016 | [1607.06450](https://arxiv.org/abs/1607.06450) | Background: normalization used in the Transformer |
+| 14 | Generative Adversarial Networks | Goodfellow, Pouget-Abadie, Mirza, Xu, Warde-Farley, Ozair, Courville, Bengio | 2014 | [1406.2661](https://arxiv.org/abs/1406.2661) | Background: different branch of deep learning |
+| 15 | Auto-Encoding Variational Bayes | Kingma, Welling | 2013 | [1312.6114](https://arxiv.org/abs/1312.6114) | Background: different branch of deep learning |
+
+Verified anchors used by the questions (checked in the arXiv PDFs):
+
+- *Attention Is All You Need* states that it used the Adam optimizer, and that the learning rate increases linearly for the first `warmup_steps` training steps, with `warmup_steps = 4000`. It adds positional encodings to the input embeddings, using sine and cosine functions. It cites He et al. for residual connections.
+- *Deep Residual Learning for Image Recognition* introduces "shortcut connections", described as connections skipping one or more layers.
+- *Densely Connected Convolutional Networks* uses the phrase "skip connections" once, in a discussion of making networks deeper.
+- *An Image is Worth 16x16 Words* explains its naming, giving `ViT-L/16` as the "Large" variant with a 16 × 16 input patch size, and also names `ViT-B/16`, `ViT-B/32`, `ViT-L/32`, and `ViT-H/14`. It describes applying a standard Transformer directly to images.
+- *BERT* describes its model as a multi-layer bidirectional Transformer, citing Vaswani et al. (2017), and uses position embeddings.
+
+Design rules for the corpus:
+
+- Each question has **labelled gold evidence**: paper, section, and chunk IDs, or for Q4 the citation links and their source papers.
+- Distractors are real passages from related papers, so ranking differences are realistic.
+- The corpus stays small enough that a person can check every retrieved chunk by hand.
+- Gold labels are written by reading the papers when the corpus is built, not copied from this design.
+
+### 3.1 Copyright and licensing
+
+- The project stores **citations, bibliographic metadata** (title, authors, year, arXiv ID, license, URL), and **links** to each paper.
+- **Abstracts or short excerpts** are stored only where the paper's license allows it. Otherwise the project links to the paper.
+- **License varies by paper.** Every arXiv page checked for this design lists the arXiv non-exclusive distribution license (`arxiv.org/licenses/nonexclusive-distrib/1.0/`), which lets arXiv distribute the paper but does not grant others redistribution rights. Papers under a Creative Commons license may allow more, subject to their terms.
+- Planned handling: a manifest lists each paper with its license. A fetch step downloads papers into a local cache for text extraction and indexing. Downloaded PDFs and extracted full text are not committed unless the license allows it. The `.gitignore` excludes the cache by default.
+- Comparison reports show chunk IDs, paper, and section. Whether they include chunk text depends on the license check above; short excerpts for identification are preferred.
+- arXiv metadata can be recorded freely; the paper text is what the license governs.
+
+### 3.2 Ingestion and chunking
+
+1. Fetch each paper listed in the manifest into a local cache.
+2. Extract text from the PDF, keeping section headings.
+3. Chunk by section and paragraph, with a target size and a small overlap. Keep paper ID, title, and section as metadata on every chunk.
+4. Keep reference-list entries as separate chunks or as graph edges, because citation links matter for GraphRAG.
+
+The same chunks feed every type, so differences come from retrieval, not from chunking. PDF extraction can break equations, tables, and two-column layouts; extraction quality should be checked on the gold passages before any comparison run.
+
+## 4. Demo questions
+
+| ID | Question | Aimed at | Why it separates the types |
+|---|---|---|---|
+| Q1 | Which optimizer did "Attention Is All You Need" use to train the Transformer, and for how many steps was the learning rate warmed up? | Naive | Single clear passage in one paper; naive RAG should succeed. Adam and warmup are also mentioned in BERT, RoBERTa, and ViT, which adds mild competition |
+| Q2 | In deep residual networks, what are the connections called that let a signal skip one or more layers, and what do they compute? | Advanced | Vocabulary mismatch: the question says "skip", the ResNet paper says "shortcut connections", and DenseNet contains "skip connections". A cross-encoder that reads the question and passage together can promote the right passage |
+| Q3 | What does the model name `ViT-L/16` mean? | Hybrid | Rare exact token; `ViT-B/16`, `ViT-L/32`, and `ViT-H/14` are near-identical strings that embeddings can blur, while BM25 matches `ViT-L/16` exactly |
+| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in that architecture come from? | GraphRAG | Answer is a chain across three papers: ViT builds on the Transformer; the Transformer paper cites He et al. for residual connections. Flat top-k retrieval on the question tends to return ViT passages, not the cited source |
+| Q5 | BERT is built on the encoder of an earlier architecture. How does the paper that introduced that architecture represent the position of tokens in a sequence? | Agentic | The second search key (the Transformer paper) is found in the first step. BERT's own position embeddings are a likely distractor for single-shot retrieval |
+
+Optional extra questions, if useful later: one that needs no retrieval, and one that no paper in the corpus answers, to see whether a type says so.
+
+**Honest overlap.** GraphRAG may also handle Q5 if the graph links BERT to the Transformer and the Transformer to positional encodings, and agentic RAG may also handle Q4 by following citations step by step. The comparison should report that rather than hide it; showing where types overlap is part of the lesson.
+
+## 5. The five pipelines
+
+### 5.1 Naive RAG
+1. Embed the question with the same bi-encoder used for chunks.
+2. Take the top-k chunks by cosine similarity.
+3. Pass those chunks and the question to the generator, if generation is on.
+
+Planned default: k = 4.
+
+### 5.2 Advanced RAG with reranking
+1. Retrieve a wider candidate set with the bi-encoder (planned: top 20).
+2. Score each (question, candidate) pair with a cross-encoder.
+3. Keep the top-k by cross-encoder score.
+4. Generate from those, if generation is on.
+
+Optional and simple: query rewriting before retrieval. Left out of the first version unless it stays transparent.
+
+### 5.3 Hybrid retrieval
+1. Vector search: top-n by cosine similarity.
+2. Keyword search: top-n by BM25 over the same chunks.
+3. Fuse with Reciprocal Rank Fusion: score(chunk) = sum over lists of 1 / (c + rank), with c = 60 as the common default.
+4. Keep the top-k fused chunks and generate, if on.
+
+RRF is used because it combines ranks and does not need the two score scales to match. Tokenization matters for identifiers: the BM25 tokenizer should keep names such as `ViT-L/16` and `BERT_LARGE` as whole tokens as well as splitting them, and the choice must be recorded.
+
+### 5.4 GraphRAG (lightweight local graph)
+What is planned, stated plainly:
+
+- **Nodes.** Papers, architectures and models (for example Transformer, BERT, ViT, ResNet), methods and components (residual connections, positional encoding, Adam, layer normalization), and datasets.
+- **Edges.** `introduces` (paper → architecture or method), `builds_on` or `uses` (architecture → architecture or method), `cites` (paper → paper), `evaluated_on` (model → dataset), and `variant_of` (for example `ViT-L/16` → ViT). Each edge keeps the ID of the chunk it came from.
+- **Extraction.** Citation edges come from the reference lists and in-text citations. Other edges can be rule-based from a small curated list of names and patterns, or extracted by an LLM if one is available. The method used must be recorded, because extraction quality drives everything after it.
+- **Graph.** A local in-memory graph (for example NetworkX). **This is a lightweight local graph, not Microsoft GraphRAG**: no Microsoft GraphRAG indexing, no community detection, and no community summaries in the first version.
+- **Retrieval.** Find the entities named in the question (exact and alias match, with embedding match as a fallback), expand their neighbourhood along the relevant edge types, and return the edges on the connecting paths, each with its source paper and chunk. Source chunks are added as text evidence for generation.
+- **Not covered:** global "what are the main themes across these papers" questions that community summaries answer.
+
+### 5.5 Agentic RAG
+A loop with a step limit:
+
+1. **Decide**: does this question need retrieval? If not, answer directly.
+2. **Search**: run a retrieval tool. Planned default tool: hybrid retrieval, so the agent builds on the strongest single-shot retriever.
+3. **Assess**: is the evidence enough to answer? Identify what is missing.
+4. **Reformulate**: write a new query for the missing part, often using something found in the previous step (for Q5, the architecture BERT builds on).
+5. Repeat from 2 until the evidence is enough or the step limit is reached (planned: 4 searches).
+6. **Answer** from all collected evidence, if generation is on.
+
+Controller options, to be decided at implementation:
+
+- **LLM controller**: the model chooses the next action and writes queries. This is the real behaviour.
+- **No LLM available**: a documented rule-based controller can show the loop mechanics (assess gaps, reformulate, stop), but it is not a model deciding. The report must label which controller ran. Model outputs must never be faked.
+
+The trace of each step (decision, query, retrieved chunks, assessment) is part of the output, because the trace is what makes the loop visible.
+
+## 6. Shared vs per-type components
+
+| Component | Shared by |
+|---|---|
+| Paper manifest, local fetch, text extraction, and chunking | All |
+| Chunk embeddings and vector index | Naive, advanced, hybrid, agentic (via its tool); GraphRAG optionally for entity matching |
+| BM25 index | Hybrid, agentic (via its tool) |
+| Cross-encoder | Advanced |
+| Paper and entity graph | GraphRAG |
+| Generator | All, optional |
+| Question set and gold labels | All |
+
+Sharing indexes is honest here: the types differ in how they search and combine evidence, not in how the corpus is prepared.
+
+## 7. Comparison method
+
+One run executes every question through every type, with the same k and the same generator settings.
+
+Per (question, type):
+
+| Field | Meaning |
+|---|---|
+| Retrieved evidence | Ranked chunk IDs with paper and section, or graph edges with source papers and chunks |
+| Gold hit | Whether all labelled gold evidence was retrieved |
+| Gold rank | Rank of the gold chunk, where the question has one |
+| Retrieval steps | Number of searches or graph lookups |
+| Timing | Retrieval, reranking or graph expansion, and generation, measured separately; warm-up excluded and stated |
+| Answer | Generated answer, or "generation not run" |
+| LLM usage | Calls and tokens, only if an LLM ran |
+| Notes | Controller type, extraction method, BM25 tokenizer, anything unusual |
+
+Outputs: a Markdown comparison report (one table per question, plus a summary grid of gold hits) and a JSON file with the full traces. Timing is reported from the run itself, on the machine that ran it.
+
+Scoring is deliberately simple: gold-evidence hit and rank, plus a human read of the answers. No automated answer grading in the first version.
+
+## 8. Models and keys (planned)
+
+- Embeddings: a small local sentence-transformers model, for example `all-MiniLM-L6-v2`. A model trained on scientific text is an option if general embeddings struggle with paper language.
+- Reranker: a small local cross-encoder, for example `ms-marco-MiniLM-L-6-v2`.
+- BM25: a local BM25 implementation.
+- PDF text extraction: a local library.
+- Graph: a local graph library.
+- Generation: optional. Use an LLM only if a key or a local model is already available; otherwise retrieval-only.
+
+Model choices are proposals and will be confirmed when implementation starts.
+
+## 9. Proposed project structure
+
+```
+rag-types-demo/
+├── README.md
+├── docs/
+│   ├── DESIGN.md
+│   └── ARCHITECTURE.md
+├── corpus/
+│   ├── manifest.yaml          # citations, metadata, license, URL per paper
+│   └── cache/                 # fetched PDFs and extracted text, local only, gitignored
+├── questions/
+│   └── questions.yaml         # questions, target type, gold evidence
+├── ragdemo/
+│   ├── fetch.py               # download papers listed in the manifest
+│   ├── ingest.py              # extract text and chunk
+│   ├── indexes.py             # embeddings, vector index, BM25
+│   ├── pipelines/
+│   │   ├── naive.py
+│   │   ├── advanced.py
+│   │   ├── hybrid.py
+│   │   ├── graphrag.py
+│   │   └── agentic.py
+│   ├── generate.py            # optional generation
+│   ├── compare.py             # runner and report writer
+│   └── cli.py
+├── results/                   # reports and traces from real runs
+└── tests/                     # small checks on chunking, fusion, gold labels
+```
+
+## 10. Out of scope (for now)
+
+- Any implementation, notebooks, or runnable demo
+- Downloading papers into the project
+- Creating the GitHub repository, pushing, or opening a PR
+- Reusing or modifying `md-rag-chatbot`, `llm-rag-cli`, or `azure-search-openai-demo`
+- Full Microsoft GraphRAG indexing and community summaries
+- Other RAG variants: corrective, self, adaptive, multimodal
+- Figures, tables, and equations as retrieval targets (text only in the first version)
+- A web UI; the first output is a Markdown and JSON report
+- Production concerns such as access control, scale, and evaluation on internal data
+
+## 11. Open decisions
+
+1. Graph extraction: rule-based or curated, or LLM-based if a key is available.
+2. Agentic controller: LLM, or a labelled rule-based fallback when no LLM is available.
+3. Whether to include query rewriting in advanced RAG.
+4. Whether to add the optional "no retrieval needed" and "unanswerable" questions.
+5. Whether any paper's license allows storing its abstract or excerpts in the repository.
+6. Whether to use a general or a scientific embedding model.

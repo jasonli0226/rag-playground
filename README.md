@@ -1,0 +1,93 @@
+# RAG Types Demo (Design)
+
+A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
+
+> **Status: design and documentation only.** No code exists yet, and no papers have been downloaded into this project. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
+> This repository is private on `jasonli0226`.
+
+## Why this demo
+
+Retrieval is still a core part of agentic AI, but it has split into several patterns. Teams often pick one by habit. This demo is meant to help an IT and AI team decide **which retrieval pattern fits which kind of question**, and what each pattern costs in latency, steps, and build complexity.
+
+Deep learning papers suit this well: they share vocabulary, use exact model names such as `ViT-L/16` and `BERT_LARGE`, and form citation chains where one paper builds on another.
+
+## The five types
+
+| Type | What it does differently | Built to show |
+|---|---|---|
+| **Naive RAG** | Chunk, embed, top-k vector search, answer from those chunks | A strong baseline for plain lookups, and where it starts to fail |
+| **Advanced RAG (reranking)** | Fetch a wider candidate set with the bi-encoder, then rescore each (question, chunk) pair with a cross-encoder and keep the top-k | Finding the right passage when it uses different wording from the question |
+| **Hybrid retrieval** | Run vector search and BM25 keyword search, then fuse the two rankings with Reciprocal Rank Fusion (RRF) | Exact identifiers such as model variant names that embeddings blur |
+| **GraphRAG** | Build a graph of papers, architectures, methods, and datasets, with citation and "builds on" links; retrieve by finding the question's entities and walking their neighbourhood | Questions whose answer is a chain of relationships across papers |
+| **Agentic RAG** | A controller loop decides whether to search, reads the evidence, reformulates the query when a gap remains, and searches again until it has enough or hits a step limit | Multi-hop questions where the next search depends on what the previous one found |
+
+## Corpus
+
+Fifteen well-known deep learning papers, mostly from arXiv. Titles, authors, and years were checked against each paper's arXiv page. The full list with arXiv IDs is in [docs/DESIGN.md](docs/DESIGN.md#3-corpus). Papers include *Attention Is All You Need*, *BERT*, *Deep Residual Learning for Image Recognition*, *An Image is Worth 16x16 Words* (ViT), *Densely Connected Convolutional Networks* (DenseNet), *RoBERTa*, and *Adam*.
+
+**Copyright.** The project stores citations, bibliographic metadata, and links. Abstracts or short excerpts are stored only where the paper's license allows it; otherwise the project links to the paper. The license varies by paper: every arXiv page checked for this design lists the arXiv non-exclusive distribution license, which does not grant redistribution rights. Papers are fetched locally for indexing and are not committed to the repository unless their license allows it.
+
+## Demo questions
+
+Each question is aimed at one type, and every type runs every question:
+
+| ID | Question | Aimed at | What to look for |
+|---|---|---|---|
+| Q1 | Which optimizer did "Attention Is All You Need" use to train the Transformer, and for how many steps was the learning rate warmed up? | Naive | All types find the one clear passage; compare cost for no benefit |
+| Q2 | In deep residual networks, what are the connections called that let a signal skip one or more layers, and what do they compute? | Advanced | The ResNet paper calls them "shortcut connections"; "skip connections" appears in DenseNet, so the right passage uses different wording from the question |
+| Q3 | What does the model name `ViT-L/16` mean? | Hybrid | Near-identical names (`ViT-B/16`, `ViT-L/32`, `ViT-H/14`) look alike to embeddings; BM25 matches the exact name |
+| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in that architecture come from? | GraphRAG | The chain ViT → Transformer → ResNet crosses three papers through citation links |
+| Q5 | BERT is built on the encoder of an earlier architecture. How does the paper that introduced that architecture represent the position of tokens in a sequence? | Agentic | The first search identifies the Transformer paper; the second search, for positional encodings, depends on that result. BERT's own position embeddings are a likely distractor |
+
+## How the comparison works
+
+For each (question, type) pair the runner records:
+
+- **Retrieved evidence**: chunk IDs with paper and section, or graph facts with their source chunks, in rank order
+- **Gold evidence hit**: whether the labelled supporting evidence for that question was retrieved, and at what rank
+- **Retrieval steps**: how many searches or graph lookups ran
+- **Timing**: retrieval time, reranking or graph time, and generation time separately, plus index build time once per index
+- **Answer**: only if generation runs; otherwise marked "generation not run"
+- **LLM calls and tokens**: only if an LLM is used
+
+Every number in a report must come from an actual run. The design contains **no results**.
+
+## Planned layout
+
+```
+rag-types-demo/
+├── README.md
+├── docs/
+│   ├── DESIGN.md
+│   └── ARCHITECTURE.md
+├── corpus/                 # planned: paper manifest (citations, metadata, licenses); fetched papers stay local
+├── questions/              # planned: demo questions with gold evidence labels
+├── ragdemo/                # planned: shared indexing + five pipelines + runner
+└── results/                # planned: comparison output from real runs
+```
+
+## Planned ways to run (not implemented)
+
+```bash
+# fetch the papers listed in the manifest into a local cache (not committed)
+python -m ragdemo fetch
+
+# build shared indexes once
+python -m ragdemo index
+
+# run all questions through all five types and write the comparison
+python -m ragdemo compare --out results/
+
+# run one question through one type, showing retrieved evidence
+python -m ragdemo ask --type hybrid --question Q3
+```
+
+Generation is planned to be optional. If no LLM is configured, the demo still runs retrieval and writes the comparison with answers marked as not generated.
+
+## Reading the comparison
+
+1. Start with **Q1**. If naive RAG already retrieves the gold passage, the extra cost of the other types buys nothing for plain lookups.
+2. On **Q2**, compare the rank of the gold passage for naive and advanced. Reranking helps only if the gold passage was in the wider candidate set.
+3. On **Q3**, compare vector-only ranking with the fused hybrid ranking for the exact model name.
+4. On **Q4**, check whether the evidence includes both citation links in the chain, and whether each returned graph fact cites its source paper and chunk.
+5. On **Q5**, look at the number of steps and the reformulated queries, and whether the evidence comes from the Transformer paper rather than BERT's own position embeddings. More steps mean more latency and, with an LLM, more calls.
