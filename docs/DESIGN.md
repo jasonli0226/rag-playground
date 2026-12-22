@@ -42,7 +42,7 @@ Verified anchors used by the questions (checked in the arXiv PDFs):
 
 Design rules for the corpus:
 
-- Each question has **labelled gold evidence**: paper, section, and chunk IDs, or for Q4 the citation links and their source papers.
+- Each question has **labelled gold evidence**: a set of chunk IDs, with paper and section. Every type is scored against these chunk IDs, including GraphRAG, whose edges each carry the ID of the chunk they came from (section 7).
 - Distractors are real passages from related papers, so ranking differences are realistic.
 - The corpus stays small enough that a person can check every retrieved chunk by hand.
 - Gold labels are written by reading the papers when the corpus is built, not copied from this design.
@@ -61,7 +61,8 @@ Design rules for the corpus:
 1. Fetch each paper listed in the manifest into a local cache.
 2. Extract text from the PDF, keeping section headings.
 3. Chunk by section and paragraph, with a target size and a small overlap. Keep paper ID, title, and section as metadata on every chunk.
-4. Keep reference-list entries as separate chunks or as graph edges, because citation links matter for GraphRAG.
+4. Parse each reference list into reference records (paper ID, reference number or key, cited title, and the corpus paper ID when the cited paper is in the corpus). Reference entries are **not** chunks: they are left out of the vector and BM25 indexes, because hundreds of short entries would crowd every top-k list.
+5. Resolve in-text citations in each chunk (for example `[11]`) against the reference records and store them as chunk metadata. When a chunk is passed to the generator, its resolved citations go with it as one short header line, for every type alike. This is how a type that finds the Transformer's residual-connection chunk can see that `[11]` is He et al.
 
 The same chunks feed every type, so differences come from retrieval, not from chunking. PDF extraction can break equations, tables, and two-column layouts; extraction quality should be checked on the gold passages before any comparison run.
 
@@ -97,12 +98,12 @@ Optional extra questions, if useful later: one that needs no retrieval, and one 
 
 ## 5. The five pipelines
 
+**Evidence budget.** Every type passes at most k chunks to the generator, with the same k (planned: 4). Single-shot types take their top k. GraphRAG and agentic RAG may look at more chunks while searching, but must select at most k for the final answer; how each one selects is described below. Q4 needs three pieces of evidence and Q5 needs two, so k = 4 leaves room for both.
+
 ### 5.1 Naive RAG
 1. Embed the question with the same bi-encoder used for chunks.
 2. Take the top-k chunks by cosine similarity.
 3. Pass those chunks and the question to the generator.
-
-Planned default: k = 4.
 
 ### 5.2 Advanced RAG with reranking
 1. Retrieve a wider candidate set with the bi-encoder (planned: top 20).
@@ -125,9 +126,9 @@ What is planned, stated plainly:
 
 - **Nodes.** Papers, architectures and models (for example Transformer, BERT, ViT, ResNet), methods and components (residual connections, positional encoding, Adam, layer normalization), and datasets.
 - **Edges.** `introduces` (paper → architecture or method), `builds_on` or `uses` (architecture → architecture or method), `cites` (paper → paper), `evaluated_on` (model → dataset), and `variant_of` (for example `ViT-L/16` → ViT). Each edge keeps the ID of the chunk it came from.
-- **Extraction.** Citation edges come from the reference lists and in-text citations. Other edges can be rule-based from a small curated list of names and patterns, or extracted by the LLM. The method used must be recorded, because extraction quality drives everything after it.
+- **Extraction.** `cites` edges come from the reference records and resolved in-text citations (section 3.2), with no LLM. All other edges are extracted by the LLM **once, at build time**, chunk by chunk. The result is saved to `corpus/graph_edges.yaml` with each edge's source chunk ID and the extraction model ID, reviewed by hand, and committed. Every run loads that file, so the graph is the same from run to run and extraction costs nothing per run. Edges removed or added during review are marked as such, so the report can say how much the LLM got right. The file holds names and relations, not paper text.
 - **Graph.** A local in-memory graph (for example NetworkX). **This is a lightweight local graph, not Microsoft GraphRAG**: no Microsoft GraphRAG indexing, no community detection, and no community summaries in the first version.
-- **Retrieval.** Find the entities named in the question (exact and alias match, with embedding match as a fallback), expand their neighbourhood along the relevant edge types, and return the edges on the connecting paths, each with its source paper and chunk. Source chunks are added as text evidence for generation.
+- **Retrieval.** Find the entities named in the question (exact and alias match, with embedding match as a fallback), expand their neighbourhood along the relevant edge types, and return the edges on the connecting paths, each with its source paper and chunk. The source chunks of the returned edges, in path order with duplicates removed, are the final evidence, up to k.
 - **Not covered:** global "what are the main themes across these papers" questions that community summaries answer.
 
 ### 5.5 Agentic RAG
@@ -138,7 +139,7 @@ A loop with a step limit:
 3. **Assess**: is the evidence enough to answer? Identify what is missing.
 4. **Reformulate**: write a new query for the missing part, often using something found in the previous step (for Q5, the architecture BERT builds on).
 5. Repeat from 2 until the evidence is enough or the step limit is reached (planned: 4 searches).
-6. **Answer** from all collected evidence.
+6. **Select and answer**: the LLM picks at most k of the collected chunks as final evidence, then answers from them. The trace records every chunk seen and which ones were kept.
 
 The controller is the LLM: it chooses the next action and writes the queries. There is no rule-based fallback; if the LLM is unreachable, the run fails with a clear error rather than substituting a scripted loop. Model outputs must never be faked.
 
@@ -166,14 +167,15 @@ Per (question, type):
 
 | Field | Meaning |
 |---|---|
-| Retrieved evidence | Ranked chunk IDs with paper and section, or graph edges with source papers and chunks |
-| Gold hit | Whether all labelled gold evidence was retrieved |
-| Gold rank | Rank of the gold chunk, where the question has one |
+| Final evidence | The at most k chunk IDs passed to the generator, with paper and section; for GraphRAG also the edges they came from |
+| Gold hit | Whether every gold chunk is in the final evidence. This is the primary score |
+| Gold seen | Whether every gold chunk appeared anywhere during search, even if not kept. Differs from gold hit only for GraphRAG and agentic RAG |
+| Gold rank | Naive, advanced, hybrid: rank of each gold chunk in the final list. GraphRAG: position along the returned path. Agentic: the search step where each gold chunk first appeared, and its rank in that step |
 | Retrieval steps | Number of searches or graph lookups |
 | Timing | Retrieval, reranking or graph expansion, and generation, measured separately; warm-up excluded and stated |
 | Answer | Generated answer |
 | LLM usage | Model ID, endpoint, calls, and tokens |
-| Notes | Controller type, extraction method, BM25 tokenizer, anything unusual |
+| Notes | Graph extraction model and review counts, BM25 tokenizer, anything unusual |
 
 Outputs: a Markdown comparison report (one table per question, plus a summary grid of gold hits) and a JSON file with the full traces. Timing is reported from the run itself, on the machine that ran it.
 
@@ -233,6 +235,7 @@ rag-types-demo/
 │   └── ARCHITECTURE.md
 ├── corpus/
 │   ├── manifest.yaml          # citations, metadata, license, URL per paper
+│   ├── graph_edges.yaml       # LLM-extracted graph edges, reviewed by hand
 │   └── cache/                 # fetched PDFs and extracted text, local only, gitignored
 ├── questions/
 │   └── questions.yaml         # questions, target type, gold evidence
@@ -268,8 +271,7 @@ rag-types-demo/
 
 ## 11. Open decisions
 
-1. Graph extraction: rule-based or curated, or LLM-based now that an LLM is required.
-2. Whether to include query rewriting in advanced RAG.
-3. Whether to add the optional "no retrieval needed" and "unanswerable" questions.
-4. Whether any paper's license allows storing its abstract or excerpts in the repository.
-5. Whether to use a general or a scientific embedding model.
+1. Whether to include query rewriting in advanced RAG.
+2. Whether to add the optional "no retrieval needed" and "unanswerable" questions.
+3. Whether any paper's license allows storing its abstract or excerpts in the repository.
+4. Whether to use a general or a scientific embedding model.
