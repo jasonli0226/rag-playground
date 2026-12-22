@@ -43,7 +43,7 @@ def check_embedding_dim(conn) -> None:
         cur.execute(
             """SELECT format_type(a.atttypid, a.atttypmod)
                FROM pg_attribute a
-               WHERE a.attrelid = 'chunks'::regclass
+               WHERE a.attrelid = to_regclass('chunks')
                  AND a.attname = 'embedding'"""
         )
         row = cur.fetchone()

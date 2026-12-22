@@ -89,13 +89,29 @@ def test_search_bm25_topn(cache, capsys, monkeypatch):
     }
     monkeypatch.setattr(search_mod, "load_index", lambda: index)
     monkeypatch.setattr(search_mod, "rank", lambda d, q: [
-        ("1601.06705_0", 3.5), ("1706.03762_0", 0.5), ("1810.04805_0", 0.1)])
+        ("1601.06705_0", 3.5), ("1706.03762_0", 0.5)])
     search_mod.run("ViT-L/16", n=5, mode="bm25")
     out = capsys.readouterr().out
     lines = [l for l in out.splitlines() if l.strip()]
     assert lines[0].startswith("1601.06705_0")
     assert "3.5" in lines[0]
-    assert len(lines) == 3
+    assert len(lines) == 2
+
+
+def test_rank_drops_zero_scores(cache):
+    index = {
+        "ids": ["a", "b", "c"],
+        "tokenized_corpus": [["x"], ["x"], ["y"]],
+        "bm25": None,
+    }
+    # real rank path: use a stub bm25 whose get_scores returns mixed scores
+    class FakeBM25:
+        def get_scores(self, tokens):
+            return [2.0, 0.0, 0.5]
+
+    index["bm25"] = FakeBM25()
+    ranked = search_mod.rank(index, "x")
+    assert ranked == [("a", 2.0), ("c", 0.5)]
 
 
 def test_search_missing_index_fails_clearly(cache, capsys):

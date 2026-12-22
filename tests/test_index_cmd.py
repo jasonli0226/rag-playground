@@ -100,10 +100,11 @@ def test_index_rebuild_is_atomic(cache, monkeypatch):
     monkeypatch.setattr(index_mod, "embedder", fake_embed)
     index_mod.run()
     index_mod.run()
-    first_run = conn.queries[:]
-    sqls = [q if isinstance(q, str) else q[0] for q in first_run]
-    assert "TRUNCATE TABLE chunks" in "\n".join(sqls)
-    assert conn.commits == 2
+    sqls = [q if isinstance(q, str) else q[0] for q in conn.queries]
+    joined = "\n".join(sqls)
+    assert "TRUNCATE TABLE chunks" in joined
+    # apply_schema commits once, the refill once — two commits per run
+    assert conn.commits == 4
 
 
 def test_index_missing_chunks_file_fails(cache, monkeypatch):
@@ -112,9 +113,58 @@ def test_index_missing_chunks_file_fails(cache, monkeypatch):
         index_mod.run()
 
 
+def test_index_applies_schema_before_inserts(cache, monkeypatch):
+    conn = RecordingConn()
+    monkeypatch.setattr(index_mod, "open_conn", lambda: conn)
+    monkeypatch.setattr(index_mod, "embedder", fake_embed)
+    index_mod.run()
+    sqls = [q if isinstance(q, str) else q[0] for q in conn.queries]
+    joined = "\n".join(sqls)
+    assert joined.index("CREATE TABLE IF NOT EXISTS chunks") < joined.index("TRUNCATE TABLE chunks")
+    assert joined.index("CREATE TABLE IF NOT EXISTS chunks") < joined.index("INSERT INTO chunks")
+
+
+def test_index_rolls_back_on_insert_failure(cache, monkeypatch):
+    class FailingCursor(RecordingCursor):
+        def __init__(self, conn):
+            super().__init__(conn)
+            self.inserts = 0
+
+        def execute(self, sql, params=None):
+            if sql.startswith("INSERT INTO chunks"):
+                self.inserts += 1
+                if self.inserts == 2:
+                    raise RuntimeError("disk full")
+            super().execute(sql, params)
+
+    class FailingConn(RecordingConn):
+        def cursor(self):
+            return FailingCursor(self)
+
+        def rollback(self):
+            self.rollbacks += 1
+
+    conn = FailingConn()
+    conn.rollbacks = 0
+    monkeypatch.setattr(index_mod, "open_conn", lambda: conn)
+    monkeypatch.setattr(index_mod, "embedder", fake_embed)
+    with pytest.raises(RuntimeError):
+        index_mod.run()
+    # schema commit happened (apply_schema), but the refill transaction
+    # never reached commit — no TRUNCATE commit after the schema one
+    assert conn.commits == 1
+    assert conn.rollbacks == 1
+    sqls = [q if isinstance(q, str) else q[0] for q in conn.queries]
+    inserts = [s for s in sqls if s.startswith("INSERT INTO chunks")]
+    assert len(inserts) == 1  # first insert ran, second raised
+
+
 @pytest.mark.parametrize("section,excluded", [
     ("6 References", True),
     ("6. References", True),
+    ("10 References", True),
+    ("10. References", True),
+    ("iv. References", True),
     ("REFERENCES", True),
     ("References and Further Reading", True),
     ("Bibliography", True),

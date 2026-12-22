@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -26,13 +27,11 @@ def embedder(texts):
     return model.encode(texts, normalize_embeddings=True).tolist()
 
 
+_LEADING_NUM_RE = re.compile(r"^(?:\d+(?:\.\d+)*|[a-z]\.|[ivxlcdm]+)\s*[.:)]?\s*")
+
+
 def is_reference_section(section: str) -> bool:
-    lowered = section.strip().lower()
-    # strip a leading section number like "6 ", "6. ", "a. ", "i. ";
-    # letters here are roman-numeral markers (i, v, x), so "a." keeps
-    # its letter but still loses the ". " — handled by the "." branch
-    if len(lowered) > 1 and lowered[0].isdigit() and lowered[1] in ". " or len(lowered) > 2 and lowered[0] in "ivx" and lowered[1] in ". " or len(lowered) > 2 and lowered[0].isalpha() and lowered[1] == ".":
-        lowered = lowered[2:]
+    lowered = _LEADING_NUM_RE.sub("", section.strip().lower(), count=1)
     lowered = lowered.strip().rstrip(".: ").strip()
     return lowered.startswith(("references", "bibliography", "reference list"))
 
@@ -56,19 +55,25 @@ def run() -> int:
     embeddings = embedder(texts)
 
     conn = open_conn()
-    with conn.cursor() as cur:
-        cur.execute("TRUNCATE TABLE chunks")
-        for chunk, emb in zip(kept, embeddings):
-            cur.execute(
-                """INSERT INTO chunks (id, paper_arxiv_id, section, ordinal, text, embedding)
-                   VALUES (%s, %s, %s, %s, %s, %s)""",
-                (chunk["id"], chunk["paper_arxiv_id"], chunk["section"],
-                 chunk["ordinal"], chunk["text"], emb),
-            )
-    conn.commit()
-
+    db.apply_schema(conn)
+    # build BM25 before committing pgvector: a pickle-write failure then
+    # rolls back the DB instead of leaving fresh vectors with a stale BM25
     index = build(kept, _bm25_cls())
     save(index, CACHE_DIR / "bm25.pkl")
+    try:
+        with conn.cursor() as cur:
+            cur.execute("TRUNCATE TABLE chunks")
+            for chunk, emb in zip(kept, embeddings):
+                cur.execute(
+                    """INSERT INTO chunks (id, paper_arxiv_id, section, ordinal, text, embedding)
+                       VALUES (%s, %s, %s, %s, %s, %s)""",
+                    (chunk["id"], chunk["paper_arxiv_id"], chunk["section"],
+                     chunk["ordinal"], chunk["text"], emb),
+                )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
     print(f"indexed {len(kept)} chunks (pgvector + BM25)")
     return len(kept)
 

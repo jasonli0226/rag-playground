@@ -23,11 +23,14 @@ def test_tokenizer_pure_digits_kept():
 
 
 def test_tokenizer_no_duplicate_emission():
-    # `1706.03762` splits into digits that are also part of the whole
-    # identifier; whole form emitted once, parts once, no repeats
+    # the whole-identifier form is emitted once even when it occurs twice
     tokens = tokenize("1706.03762 and 1706.03762")
     assert tokens.count("1706.03762") == 1
-    assert tokens.count("1706") == 1
+
+
+def test_tokenizer_keeps_term_frequency():
+    tokens = tokenize("attention attention attention")
+    assert tokens.count("attention") == 3
 
 
 def test_tokenizer_uppercase_without_digits():

@@ -62,10 +62,15 @@ def bm25_search(query: str, n: int) -> list[tuple]:
 
 
 def rank(index: dict, query: str) -> list[tuple]:
-    """Rank all chunks for a query; (chunk_id, score), best first."""
+    """Rank matching chunks for a query; (chunk_id, score), best first.
+
+    Zero-score (non-matching) chunks are dropped so small corpora do not
+    pad results with unrelated text.
+    """
     tokens = tokenize(query)
     scores = index["bm25"].get_scores(tokens)
-    return sorted(zip(index["ids"], scores), key=lambda p: -p[1])
+    ranked = sorted(zip(index["ids"], scores), key=lambda p: -p[1])
+    return [(cid, s) for cid, s in ranked if s > 0]
 
 
 def run(query: str, n: int, mode: str) -> None:
@@ -88,7 +93,14 @@ def _with_text(results, mode: str):
     meta = {c["id"]: c for c in _load_chunks_for_metadata()}
     out = []
     for chunk_id, score in results:
-        chunk = meta[chunk_id]
+        chunk = meta.get(chunk_id)
+        if chunk is None:
+            print(
+                "error: bm25.pkl is stale relative to chunks.jsonl — "
+                "re-run `index`",
+                file=sys.stderr,
+            )
+            raise SystemExit(1)
         out.append((chunk_id, chunk["paper_arxiv_id"], chunk["section"], score, chunk["text"]))
     return out
 

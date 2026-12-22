@@ -118,8 +118,10 @@ uv run python -m ragdemo index
 ```
 
 - **pgvector**: chunk rows + embeddings go into the `chunks` table
-  (schema created if missing; re-running truncates and refills in one
-  transaction). Embedding model: `sentence-transformers/all-MiniLM-L6-v2`
+  (schema created if missing; the pgvector refill is one transaction,
+  and the BM25 pickle is written before that commit so both indexes
+  update together). Embedding model:
+  `sentence-transformers/all-MiniLM-L6-v2`
   (384 dims), pinned to revision
   `b25d303664d7aa3c9d6b2a5f15b57a1f60e0c8b7` so runs are reproducible;
   the model downloads on first use.

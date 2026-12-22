@@ -13,38 +13,27 @@ import re
 from pathlib import Path
 
 _SPLIT_RE = re.compile(r"[A-Za-z0-9]+")
-# a whole identifier must contain a separator char and a digit
+# a whole identifier: runs joined by `.`, `-`, `/`, `_`
 _IDENT_RE = re.compile(r"[A-Za-z0-9]+(?:[./_-][A-Za-z0-9]+)+")
 
 
-def _is_identifier_with_digit(token: str) -> bool:
-    return bool(_IDENT_RE.fullmatch(token)) and any(c.isdigit() for c in token)
-
-
-def _is_identifier(token: str) -> bool:
-    return bool(_IDENT_RE.fullmatch(token))
-
-
 def tokenize(text: str) -> list[str]:
-    tokens: list[str] = []
-    seen: set[str] = set()
+    """Split text into BM25 terms.
 
-    def add(tok: str) -> None:
-        if tok and tok not in seen:
-            seen.add(tok)
-            tokens.append(tok)
+    Lowercase maximal alphanumeric runs, plus the whole identifier for
+    tokens joined by `.`, `-`, `/`, `_` (e.g. `vit-l/16`). Ordinary runs
+    keep their natural multiplicity; the whole-identifier form is
+    emitted at most once per chunk so BM25 term frequency comes from the
+    real text, not from our identifier rule.
+    """
+    tokens = _SPLIT_RE.findall(text.lower())
+    identifiers: set[str] = set()
 
-    lowered = text.lower()
-    for run in _SPLIT_RE.findall(lowered):
-        add(run)
-
-    for match in _IDENT_RE.finditer(lowered):
+    for match in _IDENT_RE.finditer(text.lower()):
         whole = match.group(0)
-        if _is_identifier(whole):
-            # part runs already added above; the whole identifier is
-            # appended after them (order does not affect BM25 scoring,
-            # but keeps exact-identifier terms identifiable)
-            add(whole)
+        if whole not in identifiers:
+            identifiers.add(whole)
+            tokens.append(whole)
     return tokens
 
 
