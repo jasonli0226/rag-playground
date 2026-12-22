@@ -100,7 +100,7 @@ Optional extra questions, if useful later: one that needs no retrieval, and one 
 ### 5.1 Naive RAG
 1. Embed the question with the same bi-encoder used for chunks.
 2. Take the top-k chunks by cosine similarity.
-3. Pass those chunks and the question to the generator, if generation is on.
+3. Pass those chunks and the question to the generator.
 
 Planned default: k = 4.
 
@@ -108,7 +108,7 @@ Planned default: k = 4.
 1. Retrieve a wider candidate set with the bi-encoder (planned: top 20).
 2. Score each (question, candidate) pair with a cross-encoder.
 3. Keep the top-k by cross-encoder score.
-4. Generate from those, if generation is on.
+4. Generate from those.
 
 Optional and simple: query rewriting before retrieval. Left out of the first version unless it stays transparent.
 
@@ -116,7 +116,7 @@ Optional and simple: query rewriting before retrieval. Left out of the first ver
 1. Vector search: top-n by cosine similarity in pgvector.
 2. Keyword search: top-n by BM25 in Python over the same chunks. Postgres full-text search (`ts_rank`) is not BM25 and is not used as the keyword ranker.
 3. Fuse with Reciprocal Rank Fusion: score(chunk) = sum over lists of 1 / (c + rank), with c = 60 as the common default.
-4. Keep the top-k fused chunks and generate, if on.
+4. Keep the top-k fused chunks and generate.
 
 RRF is used because it combines ranks and does not need the two score scales to match. Tokenization matters for identifiers: the BM25 tokenizer should keep names such as `ViT-L/16` and `BERT_LARGE` as whole tokens as well as splitting them, and the choice must be recorded.
 
@@ -125,7 +125,7 @@ What is planned, stated plainly:
 
 - **Nodes.** Papers, architectures and models (for example Transformer, BERT, ViT, ResNet), methods and components (residual connections, positional encoding, Adam, layer normalization), and datasets.
 - **Edges.** `introduces` (paper → architecture or method), `builds_on` or `uses` (architecture → architecture or method), `cites` (paper → paper), `evaluated_on` (model → dataset), and `variant_of` (for example `ViT-L/16` → ViT). Each edge keeps the ID of the chunk it came from.
-- **Extraction.** Citation edges come from the reference lists and in-text citations. Other edges can be rule-based from a small curated list of names and patterns, or extracted by an LLM if one is available. The method used must be recorded, because extraction quality drives everything after it.
+- **Extraction.** Citation edges come from the reference lists and in-text citations. Other edges can be rule-based from a small curated list of names and patterns, or extracted by the LLM. The method used must be recorded, because extraction quality drives everything after it.
 - **Graph.** A local in-memory graph (for example NetworkX). **This is a lightweight local graph, not Microsoft GraphRAG**: no Microsoft GraphRAG indexing, no community detection, and no community summaries in the first version.
 - **Retrieval.** Find the entities named in the question (exact and alias match, with embedding match as a fallback), expand their neighbourhood along the relevant edge types, and return the edges on the connecting paths, each with its source paper and chunk. Source chunks are added as text evidence for generation.
 - **Not covered:** global "what are the main themes across these papers" questions that community summaries answer.
@@ -138,12 +138,9 @@ A loop with a step limit:
 3. **Assess**: is the evidence enough to answer? Identify what is missing.
 4. **Reformulate**: write a new query for the missing part, often using something found in the previous step (for Q5, the architecture BERT builds on).
 5. Repeat from 2 until the evidence is enough or the step limit is reached (planned: 4 searches).
-6. **Answer** from all collected evidence, if generation is on.
+6. **Answer** from all collected evidence.
 
-Controller options, to be decided at implementation:
-
-- **LLM controller**: the model chooses the next action and writes queries. This is the real behaviour.
-- **No LLM available**: a documented rule-based controller can show the loop mechanics (assess gaps, reformulate, stop), but it is not a model deciding. The report must label which controller ran. Model outputs must never be faked.
+The controller is the LLM: it chooses the next action and writes the queries. There is no rule-based fallback; if the LLM is unreachable, the run fails with a clear error rather than substituting a scripted loop. Model outputs must never be faked.
 
 The trace of each step (decision, query, retrieved chunks, assessment) is part of the output, because the trace is what makes the loop visible.
 
@@ -156,7 +153,7 @@ The trace of each step (decision, query, retrieved chunks, assessment) is part o
 | BM25 index | Hybrid, agentic (via its tool) |
 | Cross-encoder | Advanced |
 | Paper and entity graph | GraphRAG |
-| Generator | All, optional |
+| Generator (LLM) | All |
 | Question set and gold labels | All |
 
 Sharing indexes is honest here: the types differ in how they search and combine evidence, not in how the corpus is prepared.
@@ -174,8 +171,8 @@ Per (question, type):
 | Gold rank | Rank of the gold chunk, where the question has one |
 | Retrieval steps | Number of searches or graph lookups |
 | Timing | Retrieval, reranking or graph expansion, and generation, measured separately; warm-up excluded and stated |
-| Answer | Generated answer, or "generation not run" |
-| LLM usage | Calls and tokens, only if an LLM ran |
+| Answer | Generated answer |
+| LLM usage | Model ID, endpoint, calls, and tokens |
 | Notes | Controller type, extraction method, BM25 tokenizer, anything unusual |
 
 Outputs: a Markdown comparison report (one table per question, plus a summary grid of gold hits) and a JSON file with the full traces. Timing is reported from the run itself, on the machine that ran it.
@@ -188,7 +185,7 @@ The comparison report is for a prepared run. The demo also needs a way for a per
 
 - **Choose a provided question.** The page lists Q1 to Q5. Selecting one runs that question.
 - **Type a question.** The person can enter their own question about the same paper corpus.
-- **Compare the types.** One submission runs the question through all five types and shows them side by side: retrieved evidence, retrieval steps, and timing, plus the generated answer when generation is on.
+- **Compare the types.** One submission runs the question through all five types and shows them side by side: retrieved evidence, retrieval steps, and timing, plus the generated answer.
 - **Gold evidence.** Shown only for a provided question, which has labelled gold evidence. A typed question has no gold label, so gold hit and gold rank are not shown.
 - **Not a conversation.** Each question is independent. The interface does not keep a chat history or use earlier turns to rewrite the next question. Agentic RAG may still search more than once inside that one question.
 
@@ -215,7 +212,11 @@ The pilot checks that each question can show a difference before time is spent o
 - BM25: a BM25 implementation in Python. The index is built in Python from the chunks stored in Postgres and kept as a local index, not as a Postgres full-text index. Postgres full-text search is not BM25.
 - PDF text extraction: a local library.
 - Graph: NetworkX, held in memory in Python. The graph is not stored in Postgres.
-- Generation: optional. Use an LLM only if a key or a local model is already available; otherwise retrieval-only.
+- LLM: required. It generates answers for every type and drives the agentic controller. Demo questions, typed questions, and retrieved chunks are sent to the configured endpoint.
+  - One OpenAI-compatible chat client. Base URL, model ID, and API key come from environment variables, and are checked at startup; a missing value stops the run with a clear message.
+  - Default endpoint: OpenRouter, with an open model. The model ID is pinned to an exact version, not a "latest" alias, and recorded in every report.
+  - Local option: the same client pointed at a local OpenAI-compatible server, for example Ollama on a GPU workstation. No code changes; only the environment variables differ.
+  - Temperature 0 for generation and the controller. Hosted models are still not fully deterministic, so a report states the model and endpoint it used.
 
 Model choices are proposals and will be confirmed when implementation starts.
 
@@ -245,7 +246,7 @@ rag-types-demo/
 │   │   ├── hybrid.py
 │   │   ├── graphrag.py
 │   │   └── agentic.py
-│   ├── generate.py            # optional generation
+│   ├── generate.py            # LLM client and answer generation
 │   ├── compare.py             # runner and report writer
 │   ├── cli.py
 │   └── ui.py                  # local page: provided question or typed question
@@ -267,9 +268,8 @@ rag-types-demo/
 
 ## 11. Open decisions
 
-1. Graph extraction: rule-based or curated, or LLM-based if a key is available.
-2. Agentic controller: LLM, or a labelled rule-based fallback when no LLM is available.
-3. Whether to include query rewriting in advanced RAG.
-4. Whether to add the optional "no retrieval needed" and "unanswerable" questions.
-5. Whether any paper's license allows storing its abstract or excerpts in the repository.
-6. Whether to use a general or a scientific embedding model.
+1. Graph extraction: rule-based or curated, or LLM-based now that an LLM is required.
+2. Whether to include query rewriting in advanced RAG.
+3. Whether to add the optional "no retrieval needed" and "unanswerable" questions.
+4. Whether any paper's license allows storing its abstract or excerpts in the repository.
+5. Whether to use a general or a scientific embedding model.
