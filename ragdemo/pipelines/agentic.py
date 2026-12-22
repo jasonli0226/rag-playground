@@ -10,8 +10,6 @@ scripted loop.
 import json
 import sys
 
-import httpx
-
 MAX_SEARCHES = 4
 
 CONTROLLER_SCHEMA = (
@@ -77,32 +75,12 @@ def _parse(raw: str) -> dict:
 
 
 def _call_llm(prompt: str, config: dict) -> str:
+    from ragdemo.generate import GenerationError, chat
+
     try:
-        response = httpx.post(
-            f"{config['base_url'].rstrip('/')}/chat/completions",
-            headers={"Authorization": f"Bearer {config['api_key']}"},
-            json={
-                "model": config["model"],
-                "temperature": config["temperature"],
-                "messages": [{"role": "user", "content": prompt}],
-            },
-            timeout=120.0,
-        )
-    except httpx.HTTPError as exc:
-        raise ControllerError(f"controller LLM unreachable: {exc}") from exc
-    try:
-        response.raise_for_status()
-    except httpx.HTTPStatusError as exc:
-        raise ControllerError(
-            f"controller LLM request failed: {exc}") from exc
-    try:
-        text = response.json()["choices"][0]["message"]["content"]
-    except (KeyError, IndexError) as exc:
-        raise ControllerError(
-            f"unexpected controller response shape: {response.text[:200]}"
-        ) from exc
-    if not text:
-        raise ControllerError("controller LLM returned an empty completion")
+        text, _usage = chat([{"role": "user", "content": prompt}], config)
+    except GenerationError as exc:
+        raise ControllerError(f"controller LLM failed: {exc}") from exc
     return text
 
 
@@ -124,17 +102,25 @@ def run_loop(question: str, k: int, *, hybrid_fn, llm_fn,
         raw = llm_fn(_controller_prompt(question, steps, chunks_seen))
         decision = _parse(raw)
         if decision["action"] == "answer":
+            stopped_by = "controller"
             break
         if searches >= max_searches:
             # step limit reached: answer from what was collected
+            stopped_by = "step_limit"
+            break
+        if searches >= max_searches:
+            # step limit reached: answer from what was collected
+            stopped_by = "step_limit"
             break
         searches += 1
-        query = question if (searches == 1 and first_search_is_question) \
-            else decision["query"]
+        use_question = searches == 1 and first_search_is_question
+        query = question if use_question else decision["query"]
         rows = list(hybrid_fn(query, k))
         step = {
             "query": query,
-            "reason": decision.get("reason", ""),
+            "query_source": "question" if use_question else "controller",
+            "reason": ("first search uses the question verbatim"
+                       if use_question else decision.get("reason", "")),
             "retrieved": [{"chunk_id": r[0], "paper": r[1], "section": r[2],
                            "text": r[4]} for r in rows],
         }
@@ -142,30 +128,68 @@ def run_loop(question: str, k: int, *, hybrid_fn, llm_fn,
         for rank, row in enumerate(rows, 1):
             cid = row[0]
             if cid not in best:
-                best[cid] = row
+                # (row, first step, first rank): first rank wins
+                best[cid] = (row, searches, rank)
                 chunks_seen.append(
                     {"chunk_id": cid, "step": searches, "rank": rank})
+        if searches >= max_searches:
+            # the step limit is checked after a search runs, so the loop
+            # always performs up to max_searches searches, no more
+            stopped_by = "step_limit"
+            break
     trace = {"steps": steps, "chunks_seen": chunks_seen,
-             "searches": searches}
-    # final selection: first rank across all steps, at most k
-    evidence = sorted(best.values(),
-                      key=lambda r: next(c["rank"] for c in chunks_seen
-                                         if c["chunk_id"] == r[0]))
-    return evidence[:k], trace
+             "searches": searches, "stopped_by": stopped_by}
+    # final selection: the controller picks at most k of the collected
+    # chunks (DESIGN §5.5 step 6); the collected order only orders the
+    # prompt, it does not decide the outcome
+    collected = sorted(best.values(), key=lambda item: (item[1], item[2]))
+    evidence = _select(collected, k, llm_fn, question)
+    return evidence, trace
 
 
-def retrieve(question: str, k: int, **kwargs) -> list:
+_SELECTION_SCHEMA = (
+    'Reply with exactly one JSON object, no prose:\n'
+    '{"action": "answer", "selected": ["chunk_id", ...]}\n'
+    'at most %d chunk IDs, from the list above, best first.')
+
+
+def _select(collected: list, k: int, llm_fn, question: str) -> list:
+    """Controller picks at most k chunk IDs from the collected chunks."""
+    # no chunks collected: no selection call needed
+    if not collected:
+        return []
+    lines = [f"Question: {question}", "",
+             "You collected these chunks while searching:"]
+    for row, step, rank in collected:
+        lines.append(f"[{row[0]}] {row[1]} ({row[2]}) "
+                     f"found in search {step}, rank {rank}: {row[4][:160]}")
+    lines.append("")
+    lines.append(_SELECTION_SCHEMA % k)
+    raw = llm_fn("\n".join(lines))
+    obj = _parse(raw)
+    selected = obj.get("selected")
+    if obj["action"] != "answer" or not isinstance(selected, list):
+        raise ControllerError(f"unexpected selection response: {raw[:120]}")
+    by_id = {item[0][0]: item[0] for item in collected}
+    # filter unknown IDs first, then cap at k: unknown picks must not
+    # consume slots that real chunks could fill
+    picked = [by_id[cid] for cid in selected if cid in by_id][:k]
+    return picked
+
+
+def retrieve(question: str, k: int, **kwargs) -> tuple[list, dict]:
+    """Return (final evidence, full trace); the trace is part of the
+    output per DESIGN §5.5 and feeds the compare metrics."""
     from ragdemo.generate import load_config
     from ragdemo.pipelines.hybrid import retrieve as hybrid_retrieve
 
     def hybrid_fn(q, n):
         return hybrid_retrieve(q, n)
 
-    evidence, _trace = run_loop(
+    return run_loop(
         question, k, hybrid_fn=hybrid_fn,
         llm_fn=lambda prompt, config=None: _call_llm(
             prompt, config or load_config()))
-    return evidence
 
 
 if __name__ == "__main__":

@@ -69,26 +69,26 @@ def build_prompt(question: str, evidence: list[tuple]) -> str:
     return "\n".join(lines)
 
 
-def answer(question: str, evidence: list[tuple] | None = None,
-           config: dict | None = None) -> dict:
-    evidence = evidence or []
-    config = config or load_config()
-    response = httpx.post(
-        f"{config['base_url'].rstrip('/')}/chat/completions",
-        headers={"Authorization": f"Bearer {config['api_key']}"},
-        json={
-            "model": config["model"],
-            "temperature": config["temperature"],
-            "messages": [
-                {
-                    "role": "user",
-                    "content": build_prompt(question, evidence),
-                }
-            ],
-        },
-        timeout=TIMEOUT,
-    )
-    response.raise_for_status()
+def chat(messages: list[dict], config: dict) -> tuple[str, dict]:
+    """POST a chat-completions request; return (text, usage).
+
+    Raises GenerationError on transport, HTTP, shape, or empty-completion
+    failures so callers share one error path.
+    """
+    try:
+        response = httpx.post(
+            f"{config['base_url'].rstrip('/')}/chat/completions",
+            headers={"Authorization": f"Bearer {config['api_key']}"},
+            json={
+                "model": config["model"],
+                "temperature": config["temperature"],
+                "messages": messages,
+            },
+            timeout=TIMEOUT,
+        )
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise GenerationError(f"LLM request failed: {exc}") from exc
     payload = response.json()
     if payload.get("error"):
         raise GenerationError(payload["error"].get("message", "unknown error"))
@@ -105,7 +105,16 @@ def answer(question: str, evidence: list[tuple] | None = None,
             "empty completion from endpoint "
             f"(choice keys: {list(payload['choices'][0])})"
         )
-    usage = payload.get("usage", {})
+    return text, payload.get("usage", {})
+
+
+def answer(question: str, evidence: list[tuple] | None = None,
+           config: dict | None = None) -> dict:
+    evidence = evidence or []
+    config = config or load_config()
+    text, usage = chat(
+        [{"role": "user", "content": build_prompt(question, evidence)}],
+        config)
     return {
         "text": text,
         "model": config["model"],

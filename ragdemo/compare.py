@@ -58,7 +58,11 @@ def run(out_dir: Path = Path("results")) -> None:
     for q in questions:
         for type_name, retrieve in PIPELINES.items():
             print(f"running {q['id']} x {type_name}", file=sys.stderr)
-            evidence = retrieve(q["question"], k=DEFAULT_K)
+            result = retrieve(q["question"], k=DEFAULT_K)
+            # agentic returns (evidence, trace): the trace is part of the
+            # output per DESIGN §5.5 and carries gold-seen steps
+            evidence, agentic_trace = result if type_name == "agentic" \
+                else (result, None)
             gold_hit, gold_ranks = gold_metrics(q, evidence)
             answer = None
             if generation_on:
@@ -80,6 +84,7 @@ def run(out_dir: Path = Path("results")) -> None:
                 ],
                 "gold_hit": gold_hit,
                 "gold_ranks": gold_ranks,
+                "agentic_trace": agentic_trace,
                 "answer": answer,
                 "generated": answer is not None,
             })
