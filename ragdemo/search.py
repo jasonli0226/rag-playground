@@ -80,15 +80,13 @@ def run(query: str, n: int, mode: str) -> None:
     if mode == "vector":
         results = vector_search(query, n)
     else:
-        results = bm25_search(query, n)
-    for chunk_id, paper, section, score, text in _with_text(results, mode):
+        results = with_metadata(bm25_search(query, n))
+    for chunk_id, paper, section, score, text in results:
         snippet = text[:120].replace("\n", " ")
         print(f"{chunk_id}  {paper}  {section}  {score:.4f}  {snippet}")
 
 
-def _with_text(results, mode: str):
-    if mode == "vector":
-        return results
+def with_metadata(results):
     # BM25 results carry (id, score); metadata comes from chunks.jsonl
     meta = {c["id"]: c for c in _load_chunks_for_metadata()}
     out = []

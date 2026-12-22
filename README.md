@@ -156,6 +156,11 @@ when it is up:
 RAGDEMO_PGVECTOR_TEST=1 uv run pytest -m pgvector
 ```
 
+The advanced pipeline uses a cross-encoder for reranking:
+`cross-encoder/ms-marco-MiniLM-L-6-v2`, pinned to revision
+`233902d25c440f23af6f7d6e94d2946bac0bee0a` (resolved from the HF hub,
+2026-12-28); it downloads on first use.
+
 ## Planned ways to run (not implemented)
 
 ```bash
