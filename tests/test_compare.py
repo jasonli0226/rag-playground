@@ -18,7 +18,7 @@ def run_cli(*argv):
 
 def test_load_questions_defaults():
     questions = compare.load_questions()
-    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3"]
+    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4"]
 
 
 def test_gold_metrics(tmp_path):
