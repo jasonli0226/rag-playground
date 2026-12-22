@@ -11,16 +11,17 @@ import ragdemo.index
 import ragdemo.ingest
 import ragdemo.search
 from ragdemo import graphrag
-from ragdemo.pipelines import advanced, hybrid, naive
+from ragdemo.pipelines import advanced, agentic, hybrid, naive
 
 PIPELINES = {
     "naive": naive.retrieve,
     "advanced": advanced.retrieve,
     "hybrid": hybrid.retrieve,
     "graphrag": graphrag.retrieve_question,
+    "agentic": agentic.retrieve,
 }
 CANDIDATES_DEFAULT = {"naive": None, "advanced": 25, "hybrid": 50,
-                      "graphrag": None}
+                      "graphrag": None, "agentic": None}
 
 
 def main() -> None:

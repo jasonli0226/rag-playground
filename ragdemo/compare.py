@@ -17,12 +17,13 @@ import httpx
 import yaml
 
 from ragdemo import generate
-from ragdemo.pipelines import advanced, hybrid, naive
+from ragdemo.pipelines import advanced, agentic, hybrid, naive
 
 PIPELINES = {
     "naive": naive.retrieve,
     "advanced": advanced.retrieve,
     "hybrid": hybrid.retrieve,
+    "agentic": agentic.retrieve,
 }
 QUESTIONS_PATH = Path("questions/questions.yaml")
 DEFAULT_K = 5
