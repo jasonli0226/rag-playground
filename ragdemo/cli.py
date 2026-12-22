@@ -45,6 +45,8 @@ def main() -> None:
         kwargs = {}
         default = CANDIDATES_DEFAULT[args.type]
         if args.candidates is not None:
+            if default is None:
+                parser.error(f"--candidates does not apply to --type {args.type}")
             kwargs["candidates"] = args.candidates
         elif default is not None:
             kwargs["candidates"] = default

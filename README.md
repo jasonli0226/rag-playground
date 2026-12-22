@@ -83,14 +83,14 @@ rag-types-demo/
 ├── corpus/
 │   ├── manifest.yaml       # citations, metadata, licenses; fetched papers stay local in cache/
 │   └── cache/              # gitignored: PDFs and chunks.jsonl
-├── ragdemo/                # CLI: fetch, ingest, index, search; pipelines and runner planned
+├── ragdemo/                # CLI: fetch, ingest, index, search, pipeline; runner planned
 ├── questions/              # planned: demo questions with gold evidence labels
 └── results/                # planned: comparison output from real runs
 ```
 
 ## Implemented: corpus fetch and ingest
 
-The project scaffolding, the paper manifest, and the corpus pipeline exist. Everything else (indexes, pipelines, comparison, UI) is still planned only.
+The project scaffolding, the paper manifest, the corpus pipeline, the shared indexes, and the retrieval pipelines exist. Still planned only: comparison, and the question UI.
 
 ```bash
 # install the locked Python environment
