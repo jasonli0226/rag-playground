@@ -8,7 +8,9 @@ import yaml
 from ragdemo import generate
 
 
-def test_missing_env_vars_fail_with_clear_error(monkeypatch, capsys):
+def test_missing_env_vars_fail_with_clear_error(tmp_path, monkeypatch, capsys):
+    # run outside the repo so a developer's real .env cannot satisfy config
+    monkeypatch.chdir(tmp_path)
     monkeypatch.delenv("RAGDEMO_LLM_BASE_URL", raising=False)
     monkeypatch.delenv("RAGDEMO_LLM_API_KEY", raising=False)
     monkeypatch.delenv("RAGDEMO_LLM_MODEL", raising=False)
