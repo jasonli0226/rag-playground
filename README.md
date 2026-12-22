@@ -23,7 +23,7 @@ Deep learning papers suit this well: they share vocabulary, use exact model name
 
 ## Corpus
 
-Fifteen well-known deep learning papers, mostly from arXiv. Titles, authors, and years were checked against each paper's arXiv page. The full list with arXiv IDs is in [docs/DESIGN.md](docs/DESIGN.md#3-corpus). Papers include *Attention Is All You Need*, *BERT*, *Deep Residual Learning for Image Recognition*, *An Image is Worth 16x16 Words* (ViT), *Densely Connected Convolutional Networks* (DenseNet), *RoBERTa*, and *Adam*.
+Fifteen well-known deep learning papers, all available on arXiv. Titles, authors, and years were checked against each paper's arXiv page. The full list with arXiv IDs is in [docs/DESIGN.md](docs/DESIGN.md#3-corpus). Papers include *Attention Is All You Need*, *BERT*, *Deep Residual Learning for Image Recognition*, *An Image is Worth 16x16 Words* (ViT), *Densely Connected Convolutional Networks* (DenseNet), *RoBERTa*, and *Adam*.
 
 **Copyright.** The project stores citations, bibliographic metadata, and links. Abstracts or short excerpts are stored only where the paper's license allows it; otherwise the project links to the paper. The license varies by paper: every arXiv page checked for this design lists the arXiv non-exclusive distribution license, which does not grant redistribution rights. Papers are fetched locally for indexing and are not committed to the repository unless their license allows it.
 
@@ -36,7 +36,7 @@ Each question is aimed at one type, and every type runs every question:
 | Q1 | Which optimizer did "Attention Is All You Need" use to train the Transformer, and for how many steps was the learning rate warmed up? | Naive | All types find the one clear passage; compare cost for no benefit |
 | Q2 | In deep residual networks, what are the connections called that let a signal skip one or more layers, and what do they compute? | Advanced | The ResNet paper calls them "shortcut connections"; "skip connections" appears in DenseNet, so the right passage uses different wording from the question |
 | Q3 | What does the model name `ViT-L/16` mean? | Hybrid | Near-identical names (`ViT-B/16`, `ViT-L/32`, `ViT-H/14`) look alike to embeddings; BM25 matches the exact name |
-| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in that architecture come from? | GraphRAG | The chain ViT → Transformer → ResNet crosses three papers through citation links |
+| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in the Transformer architecture come from? | GraphRAG | The chain ViT → Transformer → ResNet crosses three papers through citation links |
 | Q5 | BERT is built on the encoder of an earlier architecture. How does the paper that introduced that architecture represent the position of tokens in a sequence? | Agentic | The first search identifies the Transformer paper; the second search, for positional encodings, depends on that result. BERT's own position embeddings are a likely distractor |
 
 ## How the comparison works
@@ -52,11 +52,31 @@ For each (question, type) pair the runner records:
 
 Every number in a report must come from an actual run. The design contains **no results**.
 
+## Planned stack
+
+The demo stays in **Python**, managed with **uv**. Chunks, their metadata, and their embeddings are stored in **Postgres with pgvector**, planned to run locally in Docker. Vector search uses pgvector cosine distance.
+
+Keyword search stays **BM25 in Python**. Postgres full-text search ranks with `ts_rank`, which is not BM25, so hybrid retrieval does not treat Postgres full-text search as BM25.
+
+| Piece | Planned choice |
+|---|---|
+| Language | Python |
+| Environment and lockfile | uv (`pyproject.toml`, `uv.lock`) |
+| Vector store | Postgres with pgvector, local Docker |
+| Keyword search | BM25 in Python, over the same chunks |
+| Embeddings | Local `sentence-transformers`, for example `all-MiniLM-L6-v2` |
+| Reranker | Local cross-encoder, for example `ms-marco-MiniLM-L-6-v2` |
+| Graph | NetworkX, a lightweight local graph |
+| Generation | Optional LLM, only if a key or a local model is already available |
+
 ## Planned layout
 
 ```
 rag-types-demo/
 ├── README.md
+├── pyproject.toml          # planned: Python project, managed by uv
+├── uv.lock                 # planned: locked dependencies
+├── docker-compose.yml      # planned: local Postgres with pgvector
 ├── docs/
 │   ├── DESIGN.md
 │   └── ARCHITECTURE.md
@@ -69,17 +89,23 @@ rag-types-demo/
 ## Planned ways to run (not implemented)
 
 ```bash
+# install the locked Python environment
+uv sync
+
+# start local Postgres with pgvector
+docker compose up -d
+
 # fetch the papers listed in the manifest into a local cache (not committed)
-python -m ragdemo fetch
+uv run python -m ragdemo fetch
 
 # build shared indexes once
-python -m ragdemo index
+uv run python -m ragdemo index
 
 # run all questions through all five types and write the comparison
-python -m ragdemo compare --out results/
+uv run python -m ragdemo compare --out results/
 
 # run one question through one type, showing retrieved evidence
-python -m ragdemo ask --type hybrid --question Q3
+uv run python -m ragdemo ask --type hybrid --question Q3
 ```
 
 Generation is planned to be optional. If no LLM is configured, the demo still runs retrieval and writes the comparison with answers marked as not generated.

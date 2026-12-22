@@ -8,7 +8,7 @@ Show, on one shared corpus of deep learning papers and one shared question set, 
 
 ## 2. Audience
 
-Jason's IT and AI team. Content should be professional and technical: name the components (bi-encoder, cross-encoder, BM25, RRF, entity graph, controller loop), show the retrieved evidence, and avoid marketing claims. Every figure shown must come from a real run.
+An IT and AI team. Content should be professional and technical: name the components (bi-encoder, cross-encoder, BM25, RRF, entity graph, controller loop), show the retrieved evidence, and avoid marketing claims. Every figure shown must come from a real run.
 
 ## 3. Corpus
 
@@ -18,7 +18,7 @@ A set of **15 deep learning papers**. Titles, author lists, and first arXiv subm
 |---|---|---|---|---|---|
 | 1 | Attention Is All You Need | Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin | 2017 | [1706.03762](https://arxiv.org/abs/1706.03762) | Q1 gold (optimizer and warmup); Q4 middle link; Q5 hop 2 (positional encodings) |
 | 2 | BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding | Devlin, Chang, Lee, Toutanova | 2018 | [1810.04805](https://arxiv.org/abs/1810.04805) | Q5 hop 1; names `BERT_BASE` and `BERT_LARGE` |
-| 3 | Deep Residual Learning for Image Recognition | He, Zhang, Ren, Sun | 2015 | [1512.03385](https://arxiv.org/abs/1512.03385) | Q2 gold ("shortcut connections"); Q4 end link |
+| 3 | Deep Residual Learning for Image Recognition | He, Zhang, Ren, Sun | 2015 | [1512.03385](https://arxiv.org/abs/1512.03385) | Q2 gold ("shortcut connections", identity mapping added to the stacked layers); Q4 end link |
 | 4 | An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale | Dosovitskiy, Beyer, Kolesnikov, Weissenborn, Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, Houlsby | 2020 | [2010.11929](https://arxiv.org/abs/2010.11929) | Q3 gold (`ViT-L/16`); Q4 start |
 | 5 | Densely Connected Convolutional Networks | Huang, Liu, van der Maaten, Weinberger | 2016 | [1608.06993](https://arxiv.org/abs/1608.06993) | Q2 distractor: uses the phrase "skip connections" |
 | 6 | RoBERTa: A Robustly Optimized BERT Pretraining Approach | Liu, Ott, Goyal, Du, Joshi, Chen, Levy, Lewis, Zettlemoyer, Stoyanov | 2019 | [1907.11692](https://arxiv.org/abs/1907.11692) | Distractor: BERT variants, Adam, warmup |
@@ -35,8 +35,8 @@ A set of **15 deep learning papers**. Titles, author lists, and first arXiv subm
 Verified anchors used by the questions (checked in the arXiv PDFs):
 
 - *Attention Is All You Need* states that it used the Adam optimizer, and that the learning rate increases linearly for the first `warmup_steps` training steps, with `warmup_steps = 4000`. It adds positional encodings to the input embeddings, using sine and cosine functions. It cites He et al. for residual connections.
-- *Deep Residual Learning for Image Recognition* introduces "shortcut connections", described as connections skipping one or more layers.
-- *Densely Connected Convolutional Networks* uses the phrase "skip connections" once, in a discussion of making networks deeper.
+- *Deep Residual Learning for Image Recognition* introduces "shortcut connections", described as connections skipping one or more layers. In that paper, the shortcut connections perform identity mapping, and their outputs are added to the outputs of the stacked layers.
+- *Densely Connected Convolutional Networks* uses "skip connections" once. It also uses the hyphenated forms "skip-connection" and "skip-connnections"; the second of those is a typo in the paper.
 - *An Image is Worth 16x16 Words* explains its naming, giving `ViT-L/16` as the "Large" variant with a 16 × 16 input patch size, and also names `ViT-B/16`, `ViT-B/32`, `ViT-L/32`, and `ViT-H/14`. It describes applying a standard Transformer directly to images.
 - *BERT* describes its model as a multi-layer bidirectional Transformer, citing Vaswani et al. (2017), and uses position embeddings.
 
@@ -72,7 +72,7 @@ The same chunks feed every type, so differences come from retrieval, not from ch
 | Q1 | Which optimizer did "Attention Is All You Need" use to train the Transformer, and for how many steps was the learning rate warmed up? | Naive | Single clear passage in one paper; naive RAG should succeed. Adam and warmup are also mentioned in BERT, RoBERTa, and ViT, which adds mild competition |
 | Q2 | In deep residual networks, what are the connections called that let a signal skip one or more layers, and what do they compute? | Advanced | Vocabulary mismatch: the question says "skip", the ResNet paper says "shortcut connections", and DenseNet contains "skip connections". A cross-encoder that reads the question and passage together can promote the right passage |
 | Q3 | What does the model name `ViT-L/16` mean? | Hybrid | Rare exact token; `ViT-B/16`, `ViT-L/32`, and `ViT-H/14` are near-identical strings that embeddings can blur, while BM25 matches `ViT-L/16` exactly |
-| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in that architecture come from? | GraphRAG | Answer is a chain across three papers: ViT builds on the Transformer; the Transformer paper cites He et al. for residual connections. Flat top-k retrieval on the question tends to return ViT passages, not the cited source |
+| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in the Transformer architecture come from? | GraphRAG | Answer is a chain across three papers: ViT builds on the Transformer; the Transformer paper cites He et al. for residual connections. Flat top-k retrieval on the question tends to return ViT passages, not the cited source |
 | Q5 | BERT is built on the encoder of an earlier architecture. How does the paper that introduced that architecture represent the position of tokens in a sequence? | Agentic | The second search key (the Transformer paper) is found in the first step. BERT's own position embeddings are a likely distractor for single-shot retrieval |
 
 Optional extra questions, if useful later: one that needs no retrieval, and one that no paper in the corpus answers, to see whether a type says so.
@@ -97,8 +97,8 @@ Planned default: k = 4.
 Optional and simple: query rewriting before retrieval. Left out of the first version unless it stays transparent.
 
 ### 5.3 Hybrid retrieval
-1. Vector search: top-n by cosine similarity.
-2. Keyword search: top-n by BM25 over the same chunks.
+1. Vector search: top-n by cosine similarity in pgvector.
+2. Keyword search: top-n by BM25 in Python over the same chunks. Postgres full-text search (`ts_rank`) is not BM25 and is not used as the keyword ranker.
 3. Fuse with Reciprocal Rank Fusion: score(chunk) = sum over lists of 1 / (c + rank), with c = 60 as the common default.
 4. Keep the top-k fused chunks and generate, if on.
 
@@ -166,13 +166,16 @@ Outputs: a Markdown comparison report (one table per question, plus a summary gr
 
 Scoring is deliberately simple: gold-evidence hit and rank, plus a human read of the answers. No automated answer grading in the first version.
 
-## 8. Models and keys (planned)
+## 8. Stack, models, and keys (planned)
 
 - Embeddings: a small local sentence-transformers model, for example `all-MiniLM-L6-v2`. A model trained on scientific text is an option if general embeddings struggle with paper language.
 - Reranker: a small local cross-encoder, for example `ms-marco-MiniLM-L-6-v2`.
-- BM25: a local BM25 implementation.
+- Language: Python. TypeScript was considered and not chosen, because the local embedding model, cross-encoder, PDF extraction, and graph library are simpler in Python.
+- Environment: uv, with `pyproject.toml` and `uv.lock`. Commands run through `uv run`.
+- Vector store: Postgres with the pgvector extension, planned to run locally in Docker. It stores chunks, metadata, and embeddings, and runs cosine search.
+- BM25: a BM25 implementation in Python. The index is built in Python from the chunks stored in Postgres and kept as a local index, not as a Postgres full-text index. Postgres full-text search is not BM25.
 - PDF text extraction: a local library.
-- Graph: a local graph library.
+- Graph: NetworkX, held in memory in Python. The graph is not stored in Postgres.
 - Generation: optional. Use an LLM only if a key or a local model is already available; otherwise retrieval-only.
 
 Model choices are proposals and will be confirmed when implementation starts.
@@ -182,6 +185,9 @@ Model choices are proposals and will be confirmed when implementation starts.
 ```
 rag-types-demo/
 ├── README.md
+├── pyproject.toml             # Python project managed by uv
+├── uv.lock                    # locked dependencies
+├── docker-compose.yml         # local Postgres with pgvector
 ├── docs/
 │   ├── DESIGN.md
 │   └── ARCHITECTURE.md
@@ -193,7 +199,7 @@ rag-types-demo/
 ├── ragdemo/
 │   ├── fetch.py               # download papers listed in the manifest
 │   ├── ingest.py              # extract text and chunk
-│   ├── indexes.py             # embeddings, vector index, BM25
+│   ├── indexes.py             # embeddings, pgvector in Postgres, BM25 in Python
 │   ├── pipelines/
 │   │   ├── naive.py
 │   │   ├── advanced.py
@@ -211,7 +217,6 @@ rag-types-demo/
 
 - Any implementation, notebooks, or runnable demo
 - Downloading papers into the project
-- Creating the GitHub repository, pushing, or opening a PR
 - Reusing or modifying `md-rag-chatbot`, `llm-rag-cli`, or `azure-search-openai-demo`
 - Full Microsoft GraphRAG indexing and community summaries
 - Other RAG variants: corrective, self, adaptive, multimodal

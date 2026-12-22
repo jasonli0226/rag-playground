@@ -10,8 +10,8 @@ flowchart LR
   F --> I[Extract text and chunk<br/>shared]
   C[(Deep learning papers<br/>15 arXiv papers)] --> F
   Q[Demo questions<br/>with gold evidence] --> R[Comparison runner]
-  I --> V[Chunk embeddings<br/>vector index]
-  I --> B[BM25 index]
+  I --> V[Chunk embeddings<br/>Postgres + pgvector]
+  I --> B[BM25 in Python]
   I --> G[Papers, architectures, methods, citations<br/>lightweight local graph]
 
   R --> N[Naive]
@@ -91,10 +91,11 @@ flowchart TB
 | Manifest | List each paper with citation, arXiv ID, license, and URL |
 | Fetch | Download papers into a local cache that is not committed |
 | Extract and chunk | Extract text from PDFs, split into chunks, attach paper and section metadata |
-| Vector index | Store chunk embeddings; cosine top-n search |
-| BM25 index | Keyword search over the same chunks, with identifier-aware tokenization |
+| Vector index | Postgres with pgvector stores chunks, metadata, and embeddings, and runs cosine top-n search |
+| BM25 index | BM25 in Python over the same chunks, with identifier-aware tokenization. Postgres full-text search is not used as BM25 |
+| Python environment | uv manages the Python version, virtual environment, and lockfile |
 | Cross-encoder | Score (question, chunk) pairs for advanced RAG |
-| Graph builder | Build nodes for papers, architectures, methods, and datasets, and edges such as introduces, builds_on, uses, and cites, each with a source chunk ID |
+| Graph builder | Build a NetworkX graph in memory, not in Postgres, with nodes for papers, architectures, methods, and datasets, and edges such as introduces, builds_on, uses, and cites, each with a source chunk ID |
 | Pipelines | One module per type, each returning the same result shape: evidence, steps, timings, trace |
 | Agentic controller | Decide, search, assess, reformulate, stop; record the trace |
 | Generator | Optional; shared prompt template so answers differ only by evidence |
