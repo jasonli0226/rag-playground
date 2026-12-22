@@ -108,10 +108,6 @@ def run_loop(question: str, k: int, *, hybrid_fn, llm_fn,
             # step limit reached: answer from what was collected
             stopped_by = "step_limit"
             break
-        if searches >= max_searches:
-            # step limit reached: answer from what was collected
-            stopped_by = "step_limit"
-            break
         searches += 1
         use_question = searches == 1 and first_search_is_question
         query = question if use_question else decision["query"]
