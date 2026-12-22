@@ -2,7 +2,9 @@
 
 import argparse
 
+import ragdemo.compare
 import ragdemo.fetch
+import ragdemo.generate
 import ragdemo.index
 import ragdemo.ingest
 import ragdemo.search
@@ -32,6 +34,13 @@ def main() -> None:
     pipeline.add_argument("--k", type=int, default=5, help="number of results (default 5)")
     pipeline.add_argument("--candidates", type=int, default=None,
                           help="candidate pool size (default: per type)")
+    ask = sub.add_parser("ask", help="retrieve evidence and generate an answer")
+    ask.add_argument("--type", choices=sorted(PIPELINES), required=True)
+    ask.add_argument("--question", required=True)
+    ask.add_argument("--k", type=int, default=5, help="number of results (default 5)")
+    ask.add_argument("--candidates", type=int, default=None,
+                     help="candidate pool size (default: per type)")
+    sub.add_parser("compare", help="run all questions through all types")
     args = parser.parse_args()
     if args.command == "fetch":
         ragdemo.fetch.run()
@@ -41,7 +50,7 @@ def main() -> None:
         ragdemo.index.run()
     elif args.command == "search":
         ragdemo.search.run(args.query, n=args.n, mode=args.mode)
-    elif args.command == "pipeline":
+    elif args.command in ("pipeline", "ask"):
         kwargs = {}
         default = CANDIDATES_DEFAULT[args.type]
         if args.candidates is not None:
@@ -54,6 +63,12 @@ def main() -> None:
         for chunk_id, paper, section, score, text in results:
             snippet = text[:120].replace("\n", " ")
             print(f"{chunk_id}  {paper}  {section}  {score:.4f}  {snippet}")
+        if args.command == "ask":
+            answer = ragdemo.generate.answer(args.question, results)
+            print(f"\n[{answer['model']}] {answer['text']}")
+
+    elif args.command == "compare":
+        ragdemo.compare.run()
 
 
 if __name__ == "__main__":
