@@ -159,6 +159,34 @@ def test_write_edges_refuses_to_shrink_existing_file(tmp_path):
     ], model="m")
     with pytest.raises(ValueError, match="refusing to write"):
         graph_extract.write_edges(path, [], model="m")
+    # equal-count overwrite is the normal per-batch write path
+    graph_extract.write_edges(path, [
+        {"source": "A", "relation": "uses", "target": "C",
+         "source_chunk": "c1", "source_paper": "p", "status": "kept"},
+    ], model="m")
+    assert len(graph_extract.load_edges(path)["edges"]) == 1
+
+
+def test_run_scoped_resume_preserves_out_of_scope_edges(tmp_path, monkeypatch):
+    """Resuming a run scoped to one paper must keep the other papers'
+    edges on disk: in-memory state must never shrink below the file."""
+    existing = [
+        {"source": "A", "relation": "uses", "target": "x",
+         "source_chunk": "a_1", "source_paper": "A", "status": "kept"},
+        {"source": "B", "relation": "uses", "target": "y",
+         "source_chunk": "b_1", "source_paper": "B", "status": "kept"},
+    ]
+    path = tmp_path / "graph_edges.yaml"
+    graph_extract.write_edges(path, existing, model="m")
+
+    # only paper A is in scope; chunk a_1 is already done -> no new calls
+    monkeypatch.setattr(index, "load_chunks", lambda: [
+        {"id": "a_1", "paper_arxiv_id": "A", "section": "1", "text": "t"},
+        {"id": "b_1", "paper_arxiv_id": "B", "section": "1", "text": "t"},
+    ])
+    graph_extract.run(path=path, papers=["A"], model="m")
+    loaded = graph_extract.load_edges(path)["edges"]
+    assert {e["source_chunk"] for e in loaded} == {"a_1", "b_1"}
 
 
 def test_run_batch_packs_chunks_into_one_call(tmp_path, monkeypatch):

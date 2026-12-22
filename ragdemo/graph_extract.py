@@ -176,8 +176,13 @@ def run(path: Path = EDGES_PATH, model: str | None = None,
                   file=sys.stderr)
     edges = []
     pending = [c for c in chunks if c["id"] not in done]
-    edges.extend(e for c in chunks if c["id"] in done
-                 for e in done[c["id"]])
+    if path.exists():
+        # seed from ALL on-disk edges, not just this scope: the guard on
+        # write_edges requires in-memory state >= on-disk state
+        edges.extend(load_edges(path).get("edges", []))
+    else:
+        edges.extend(e for c in chunks if c["id"] in done
+                     for e in done[c["id"]])
 
     def work(batch: list[dict]) -> list[dict]:
         return extract_batch_edges(batch) if len(batch) > 1 \
