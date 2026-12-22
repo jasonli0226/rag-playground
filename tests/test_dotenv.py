@@ -1,5 +1,6 @@
 """Tests for .env loading of the generation config."""
 
+import pytest
 
 from ragdemo import generate
 
@@ -32,6 +33,6 @@ def test_missing_dotenv_still_clear_error(tmp_path, monkeypatch, capsys):
     monkeypatch.delenv("RAGDEMO_LLM_BASE_URL", raising=False)
     monkeypatch.delenv("RAGDEMO_LLM_API_KEY", raising=False)
     monkeypatch.chdir(tmp_path)
-    with __import__("pytest").raises(SystemExit):
+    with pytest.raises(SystemExit):
         generate.load_config()
     assert "RAGDEMO_LLM" in capsys.readouterr().err

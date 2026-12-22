@@ -82,9 +82,13 @@ def test_questions_yaml_loads_and_anchors_exist():
     data = yaml.safe_load(path.read_text())
     questions = data["questions"]
     assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3"]
+    chunks_path = Path("corpus/cache/chunks.jsonl")
+    if not chunks_path.exists():
+        # chunks.jsonl is gitignored; this check needs a local ingest
+        pytest.skip("corpus/cache/chunks.jsonl not ingested on this machine")
     chunk_ids = {
         line.split('"id": "')[1].split('"')[0]
-        for line in Path("corpus/cache/chunks.jsonl").read_text().splitlines()
+        for line in chunks_path.read_text().splitlines()
     }
     for q in questions:
         assert q["gold"], f"{q['id']} has no gold evidence"

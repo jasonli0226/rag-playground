@@ -93,7 +93,10 @@ def answer(question: str, evidence: list[tuple], config: dict | None = None) -> 
     try:
         text = payload["choices"][0]["message"]["content"]
     except (KeyError, IndexError) as exc:
-        raise GenerationError(f"unexpected response shape: {payload}") from exc
+        # keys only, not the payload: error bodies can echo request context
+        raise GenerationError(
+            f"unexpected response shape, top-level keys: {list(payload)}"
+        ) from exc
     usage = payload.get("usage", {})
     return {
         "text": text,

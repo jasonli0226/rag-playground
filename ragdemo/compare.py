@@ -13,6 +13,7 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
+import httpx
 import yaml
 
 from ragdemo import generate
@@ -60,7 +61,12 @@ def run(out_dir: Path = Path("results")) -> None:
             gold_hit, gold_ranks = gold_metrics(q, evidence)
             answer = None
             if generation_on:
-                answer = generate.answer(q["question"], evidence, config)
+                # one endpoint failure must not lose the whole run
+                try:
+                    answer = generate.answer(q["question"], evidence, config)
+                except (generate.GenerationError, httpx.HTTPError) as exc:
+                    answer = {"text": f"generation failed: {exc}",
+                              "model": config["model"], "usage": {}}
             runs.append({
                 "question_id": q["id"],
                 "question": q["question"],

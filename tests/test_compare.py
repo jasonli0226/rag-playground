@@ -83,6 +83,33 @@ def test_compare_skips_generation_without_config(tmp_path, monkeypatch):
     assert trace["runs"][0]["answer"] is None
 
 
+def test_compare_generation_failure_does_not_abort_run(tmp_path, monkeypatch):
+    from ragdemo import generate as generate_mod
+
+    def fake_load_questions():
+        return [{"id": "Q1", "question": "q1", "gold": []},
+                {"id": "Q2", "question": "q2", "gold": []}]
+
+    def fake_retrieve(q, k):
+        return []
+
+    def flaky_answer(question, evidence, config=None):
+        if question == "q1":
+            raise generate_mod.GenerationError("endpoint timed out")
+        return {"text": "ok", "model": "m", "usage": {}}
+
+    monkeypatch.setattr(compare, "load_questions", fake_load_questions)
+    monkeypatch.setattr(compare, "PIPELINES", {"naive": fake_retrieve})
+    monkeypatch.setattr(compare.generate, "load_config",
+                        lambda: {"model": "m", "api_key": "k",
+                                 "base_url": "http://x", "temperature": 0.0})
+    monkeypatch.setattr(compare.generate, "answer", flaky_answer)
+    compare.run(out_dir=tmp_path)
+    trace = json.loads((tmp_path / "trace.json").read_text())
+    assert "generation failed" in trace["runs"][0]["answer"]["text"]
+    assert trace["runs"][1]["answer"]["text"] == "ok"
+
+
 def test_cli_ask_dispatch(monkeypatch, capsys):
 
     rows = [("a", "p1", "s", 0.9, "text about the answer")]

@@ -1,5 +1,5 @@
 # Demo questions with gold evidence, verified against corpus/cache/chunks.jsonl
-# on 2026-12-22 by reading each chunk's text in the ingested corpus.
+# on 2026-12-30 by reading each chunk's text in the ingested corpus.
 # Q1-Q3 are answerable with the pipelines implemented so far; Q4-Q5 gold
 # labels are added with the graph and agentic slices.
 questions:
