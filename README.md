@@ -2,7 +2,7 @@
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
-> **Status: design and documentation only.** No code exists yet, and no papers have been downloaded into this project. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
+> **Status: scaffolding and corpus pipeline implemented** (`fetch`, `ingest`); indexes, pipelines, and comparison are not yet built. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
 > This repository is private on `jasonli0226`.
 
 ## Why this demo
@@ -74,30 +74,43 @@ Keyword search stays **BM25 in Python**. Postgres full-text search ranks with `t
 ```
 rag-types-demo/
 ├── README.md
-├── pyproject.toml          # planned: Python project, managed by uv
-├── uv.lock                 # planned: locked dependencies
-├── docker-compose.yml      # planned: local Postgres with pgvector
+├── pyproject.toml          # Python project, managed by uv
+├── uv.lock                 # locked dependencies
+├── docker-compose.yml      # local Postgres with pgvector
 ├── docs/
 │   ├── DESIGN.md
 │   └── ARCHITECTURE.md
-├── corpus/                 # planned: paper manifest (citations, metadata, licenses); fetched papers stay local
+├── corpus/
+│   ├── manifest.yaml       # citations, metadata, licenses; fetched papers stay local in cache/
+│   └── cache/              # gitignored: PDFs and chunks.jsonl
+├── ragdemo/                # CLI with fetch and ingest; pipelines and runner planned
 ├── questions/              # planned: demo questions with gold evidence labels
-├── ragdemo/                # planned: shared indexing + five pipelines + runner
 └── results/                # planned: comparison output from real runs
 ```
 
-## Planned ways to run (not implemented)
+## Implemented: corpus fetch and ingest
+
+The project scaffolding, the paper manifest, and the corpus pipeline exist. Everything else (indexes, pipelines, comparison, UI) is still planned only.
 
 ```bash
 # install the locked Python environment
 uv sync
 
-# start local Postgres with pgvector
+# start local Postgres with pgvector (defined now, used by a later step)
 docker compose up -d
 
-# fetch the papers listed in the manifest into a local cache (not committed)
+# fetch the papers listed in the manifest into the local cache (not committed)
 uv run python -m ragdemo fetch
 
+# extract text from the cached PDFs and write chunk records
+uv run python -m ragdemo ingest
+```
+
+`fetch` skips PDFs already in `corpus/cache/`, and if any paper cannot be downloaded it lists the failed IDs and exits non-zero. `ingest` writes `corpus/cache/chunks.jsonl`, one JSON object per chunk with `id`, `paper_arxiv_id`, `section`, `text`, and `ordinal`. Chunking is section-aware where headings are detectable, otherwise fixed at about 800 characters with about 100 characters of overlap; very short fragments (under 80 characters) are dropped. Each manifest paper must already be in the cache before `ingest` runs.
+
+## Planned ways to run (not implemented)
+
+```bash
 # build shared indexes once
 uv run python -m ragdemo index
 
