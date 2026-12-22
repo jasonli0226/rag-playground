@@ -99,6 +99,12 @@ def answer(question: str, evidence: list[tuple] | None = None,
         raise GenerationError(
             f"unexpected response shape, top-level keys: {list(payload)}"
         ) from exc
+    if text is None:
+        # providers return a choice with no content on truncation or refusal
+        raise GenerationError(
+            "empty completion from endpoint "
+            f"(choice keys: {list(payload['choices'][0])})"
+        )
     usage = payload.get("usage", {})
     return {
         "text": text,

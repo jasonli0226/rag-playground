@@ -49,6 +49,18 @@ def test_generate_answer_posts_chat_completion(monkeypatch):
     assert "text" in messages[-1]["content"]
 
 
+def test_generate_empty_content_is_clear_error(monkeypatch):
+    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
+    monkeypatch.setattr(
+        generate.http, "post",
+        lambda *a, **kw: FakeResponse(
+            {"choices": [{"message": {"content": None}}]}),
+    )
+    with pytest.raises(generate.GenerationError, match="empty completion"):
+        generate.answer("Q", evidence=[])
+
+
 def test_generate_error_is_clear(monkeypatch):
     monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
     monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
