@@ -23,3 +23,9 @@ questions:
       text model, and what technique does that model apply around each of its
       sub-layers?
     gold: ["2010.11929_16", "1706.03762_17"]
+  - id: Q5
+    question: >-
+      BERT reuses the encoder of an earlier architecture. In the paper that
+      introduced that architecture, how is each token's location in the input
+      represented?
+    gold: ["1810.04805_24", "1706.03762_40"]

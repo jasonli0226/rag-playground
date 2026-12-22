@@ -93,7 +93,7 @@ def test_questions_yaml_loads_and_anchors_exist():
     path = Path("questions/questions.yaml")
     data = yaml.safe_load(path.read_text())
     questions = data["questions"]
-    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4"]
+    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4", "Q5"]
     chunks_path = Path("corpus/cache/chunks.jsonl")
     if not chunks_path.exists():
         # chunks.jsonl is gitignored; this check needs a local ingest

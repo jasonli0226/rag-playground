@@ -18,7 +18,7 @@ def run_cli(*argv):
 
 def test_load_questions_defaults():
     questions = compare.load_questions()
-    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4"]
+    assert [q["id"] for q in questions] == ["Q1", "Q2", "Q3", "Q4", "Q5"]
 
 
 def test_gold_metrics(tmp_path):
@@ -119,6 +119,17 @@ def test_graphrag_pipeline_registered(monkeypatch, capsys):
     run_cli("pipeline", "--type", "graphrag", "--question", "q",
             "--k", "3")
     assert "g_1" in capsys.readouterr().out
+
+
+def test_agentic_pipeline_registered(monkeypatch, capsys):
+    from ragdemo import cli as cli_mod
+
+    monkeypatch.setitem(
+        cli_mod.PIPELINES, "agentic",
+        lambda q, k, **kw: [("a_1", "p", "s", 0.9, "t")])
+    run_cli("pipeline", "--type", "agentic", "--question", "q",
+            "--k", "3")
+    assert "a_1" in capsys.readouterr().out
 
 
 def test_cli_ask_dispatch(monkeypatch, capsys):
