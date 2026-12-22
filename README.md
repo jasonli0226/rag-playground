@@ -200,7 +200,34 @@ uv run python -m ragdemo compare --out results/
 uv run python -m ragdemo ask --type hybrid --question Q3
 ```
 
-Generation is planned to be optional. If no LLM is configured, the demo still runs retrieval and writes the comparison with answers marked as not generated.
+Generation is optional: if no LLM is configured, `compare` still writes
+the retrieval-only comparison with answers marked "not generated".
+
+## Implemented: generation and comparison (slice 4)
+
+`ask` retrieves evidence with one pipeline and generates an answer from
+it; `compare` runs every provided question through every implemented
+type and writes `results/report.md` and `results/trace.json` (gold hit,
+gold rank, evidence, answer, model, token usage per run).
+
+```bash
+uv run python -m ragdemo ask --type hybrid --question "What does the model name ViT-L/16 mean?"
+uv run python -m ragdemo compare --out results/
+```
+
+The generator is an OpenAI-compatible chat client. Model ID is pinned to
+`deepseek/deepseek-v4.1-flash-1017` via OpenRouter (owner decision,
+2026-12-22); temperature 0. Configure it with a gitignored `.env` at the
+repo root (copy `env.example`):
+
+```dotenv
+RAGDEMO_LLM_BASE_URL=https://openrouter.ai/api/v1
+RAGDEMO_LLM_API_KEY=sk-or-v1-...
+# RAGDEMO_LLM_MODEL=deepseek/deepseek-v4.1-flash-1017
+```
+
+Real environment variables win over `.env`. Pointing `BASE_URL` at a
+local OpenAI-compatible server (e.g. Ollama) needs no code changes.
 
 ## Planned question interface (not implemented)
 

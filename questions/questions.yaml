@@ -1,0 +1,19 @@
+# Demo questions with gold evidence, verified against corpus/cache/chunks.jsonl
+# on 2026-12-22 by reading each chunk's text in the ingested corpus.
+# Q1-Q3 are answerable with the pipelines implemented so far; Q4-Q5 gold
+# labels are added with the graph and agentic slices.
+questions:
+  - id: Q1
+    question: >-
+      Which optimizer did "Attention Is All You Need" use to train the
+      Transformer, and for how many steps was the learning rate warmed up?
+    gold: ["1706.03762_53", "1706.03762_54"]
+  - id: Q2
+    question: >-
+      What do ResNets add around a block of layers so that a very deep network
+      is easier to optimize, and how is the block's input combined with its
+      output?
+    gold: ["1512.03385_11"]
+  - id: Q3
+    question: What does the model name ViT-L/16 mean?
+    gold: ["2010.11929_32"]
