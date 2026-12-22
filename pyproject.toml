@@ -1,0 +1,26 @@
+[project]
+name = "ragdemo"
+version = "0.1.0"
+description = "Compare five types of RAG over a shared deep-learning-paper corpus"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28",
+    "pydantic>=2.0",
+    "pymupdf>=1.24",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "ruff>=0.6",
+]
+
+[tool.uv.build-backend]
+module-name = "ragdemo"
+module-root = ""
+
+[build-system]
+requires = ["uv_build>=0.9,<1"]
+build-backend = "uv_build"

@@ -1,0 +1,96 @@
+# Corpus manifest: bibliographic metadata only. Abstracts and excerpts are
+# not stored; every arXiv page checked for this design lists the arXiv
+# non-exclusive distribution license, which does not grant redistribution
+# rights. PDFs are fetched locally by `ragdemo fetch` into corpus/cache/
+# (gitignored) and are not committed.
+papers:
+  - arxiv_id: "1706.03762"
+    title: "Attention Is All You Need"
+    authors: [Vaswani, Shazeer, Parmar, Uszkoreit, Jones, Gomez, Kaiser, Polosukhin]
+    year: 2017
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1706.03762"
+  - arxiv_id: "1810.04805"
+    title: "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding"
+    authors: [Devlin, Chang, Lee, Toutanova]
+    year: 2018
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1810.04805"
+  - arxiv_id: "1512.03385"
+    title: "Deep Residual Learning for Image Recognition"
+    authors: [He, Zhang, Ren, Sun]
+    year: 2015
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1512.03385"
+  - arxiv_id: "2010.11929"
+    title: "An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale"
+    authors: [Dosovitskiy, Beyer, Kolesnikov, Weissenborn, Zhai, Unterthiner, Dehghani, Minderer, Heigold, Gelly, Uszkoreit, Houlsby]
+    year: 2020
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/2010.11929"
+  - arxiv_id: "1608.06993"
+    title: "Densely Connected Convolutional Networks"
+    authors: [Huang, Liu, van der Maaten, Weinberger]
+    year: 2016
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1608.06993"
+  - arxiv_id: "1907.11692"
+    title: "RoBERTa: A Robustly Optimized BERT Pretraining Approach"
+    authors: [Liu, Ott, Goyal, Du, Joshi, Chen, Levy, Lewis, Zettlemoyer, Stoyanov]
+    year: 2019
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1907.11692"
+  - arxiv_id: "1909.11942"
+    title: "ALBERT: A Lite BERT for Self-supervised Learning of Language Representations"
+    authors: [Lan, Chen, Goodman, Gimpel, Sharma, Soricut]
+    year: 2019
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1909.11942"
+  - arxiv_id: "1409.0473"
+    title: "Neural Machine Translation by Jointly Learning to Align and Translate"
+    authors: [Bahdanau, Cho, Bengio]
+    year: 2014
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1409.0473"
+  - arxiv_id: "1409.3215"
+    title: "Sequence to Sequence Learning with Neural Networks"
+    authors: [Sutskever, Vinyals, Le]
+    year: 2014
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1409.3215"
+  - arxiv_id: "1409.1556"
+    title: "Very Deep Convolutional Networks for Large-Scale Image Recognition"
+    authors: [Simonyan, Zisserman]
+    year: 2014
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1409.1556"
+  - arxiv_id: "1412.6980"
+    title: "Adam: A Method for Stochastic Optimization"
+    authors: [Kingma, Ba]
+    year: 2014
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1412.6980"
+  - arxiv_id: "1502.03167"
+    title: "Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift"
+    authors: [Ioffe, Szegedy]
+    year: 2015
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1502.03167"
+  - arxiv_id: "1607.06450"
+    title: "Layer Normalization"
+    authors: [Ba, Kiros, Hinton]
+    year: 2016
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1607.06450"
+  - arxiv_id: "1406.2661"
+    title: "Generative Adversarial Networks"
+    authors: [Goodfellow, Pouget-Abadie, Mirza, Warde-Farley, Ozair, Courville, Bengio]
+    year: 2014
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1406.2661"
+  - arxiv_id: "1312.6114"
+    title: "Auto-Encoding Variational Bayes"
+    authors: [Kingma, Welling]
+    year: 2013
+    license: "arxiv.org/licenses/nonexclusive-distrib/1.0/"
+    pdf_url: "https://arxiv.org/pdf/1312.6114"
