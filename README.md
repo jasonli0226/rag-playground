@@ -2,7 +2,7 @@
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
-> **Status: scaffolding, corpus pipeline, and shared indexes implemented** (`fetch`, `ingest`, `index`, `search`); pipelines, and comparison are not yet built. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
+> **Status: scaffolding, corpus pipeline, shared indexes, and retrieval pipelines implemented** (`fetch`, `ingest`, `index`, `search`, `pipeline`); comparison and the question UI are not yet built. See [docs/DESIGN.md](docs/DESIGN.md) for the full design and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams and component responsibilities.
 > This repository is private on `jasonli0226`.
 
 ## Why this demo
@@ -160,6 +160,27 @@ The advanced pipeline uses a cross-encoder for reranking:
 `cross-encoder/ms-marco-MiniLM-L-6-v2`, pinned to revision
 `233902d25c440f23af6f7d6e94d2946bac0bee0a` (resolved from the HF hub,
 2026-12-28); it downloads on first use.
+
+## Implemented: retrieval pipelines
+
+`pipeline` runs one retrieval pipeline and prints the same per-chunk
+format as `search`:
+
+```bash
+uv run python -m ragdemo pipeline --type naive    --question "Adam warmup"
+uv run python -m ragdemo pipeline --type advanced --question "shortcut connections resnet" --k 5
+uv run python -m ragdemo pipeline --type hybrid   --question "ViT-L/16" --k 5
+```
+
+- **naive** — top-k vector search.
+- **advanced** — top-N vector candidates (default 25,
+  `--candidates` to override), rescored by the cross-encoder; the
+  rerank score replaces the vector score in the output.
+- **hybrid** — top-N (default 50, `--candidates` to override) from
+  vector search and BM25, fused with Reciprocal Rank Fusion
+  (`1/(60 + rank)`, 1-based ranks, a chunk in both lists keeps the
+  summed score); the RRF score is printed and is not comparable with
+  either single-index score.
 
 ## Planned ways to run (not implemented)
 
