@@ -21,6 +21,9 @@ dev = [
     "ruff>=0.6",
 ]
 
+[tool.pytest.ini_options]
+markers = ["pgvector: tests that run against a real pgvector database (opt-in)"]
+
 [tool.uv.build-backend]
 module-name = "ragdemo"
 module-root = ""
