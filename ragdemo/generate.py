@@ -69,7 +69,9 @@ def build_prompt(question: str, evidence: list[tuple]) -> str:
     return "\n".join(lines)
 
 
-def answer(question: str, evidence: list[tuple], config: dict | None = None) -> dict:
+def answer(question: str, evidence: list[tuple] | None = None,
+           config: dict | None = None) -> dict:
+    evidence = evidence or []
     config = config or load_config()
     response = httpx.post(
         f"{config['base_url'].rstrip('/')}/chat/completions",
@@ -97,6 +99,12 @@ def answer(question: str, evidence: list[tuple], config: dict | None = None) -> 
         raise GenerationError(
             f"unexpected response shape, top-level keys: {list(payload)}"
         ) from exc
+    if text is None:
+        # providers return a choice with no content on truncation or refusal
+        raise GenerationError(
+            "empty completion from endpoint "
+            f"(choice keys: {list(payload['choices'][0])})"
+        )
     usage = payload.get("usage", {})
     return {
         "text": text,
