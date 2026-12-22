@@ -70,10 +70,26 @@ The same chunks feed every type, so differences come from retrieval, not from ch
 | ID | Question | Aimed at | Why it separates the types |
 |---|---|---|---|
 | Q1 | Which optimizer did "Attention Is All You Need" use to train the Transformer, and for how many steps was the learning rate warmed up? | Naive | Single clear passage in one paper; naive RAG should succeed. Adam and warmup are also mentioned in BERT, RoBERTa, and ViT, which adds mild competition |
-| Q2 | In deep residual networks, what are the connections called that let a signal skip one or more layers, and what do they compute? | Advanced | Vocabulary mismatch: the question says "skip", the ResNet paper says "shortcut connections", and DenseNet contains "skip connections". A cross-encoder that reads the question and passage together can promote the right passage |
+| Q2 | What do ResNets add around a block of layers so that a very deep network is easier to optimize, and how is the block's input combined with its output? | Advanced | Vocabulary mismatch: the question avoids "shortcut", "skip", and "residual"; the ResNet paper says "shortcut connections" and "identity mapping". DenseNet describes ResNets and its own concatenating "skip connections", so it competes closely. A cross-encoder that reads the question and passage together can promote the right passage |
 | Q3 | What does the model name `ViT-L/16` mean? | Hybrid | Rare exact token; `ViT-B/16`, `ViT-L/32`, and `ViT-H/14` are near-identical strings that embeddings can blur, while BM25 matches `ViT-L/16` exactly |
-| Q4 | The Vision Transformer applies the Transformer architecture to images. Which earlier paper do the residual connections in the Transformer architecture come from? | GraphRAG | Answer is a chain across three papers: ViT builds on the Transformer; the Transformer paper cites He et al. for residual connections. Flat top-k retrieval on the question tends to return ViT passages, not the cited source |
-| Q5 | BERT is built on the encoder of an earlier architecture. How does the paper that introduced that architecture represent the position of tokens in a sequence? | Agentic | The second search key (the Transformer paper) is found in the first step. BERT's own position embeddings are a likely distractor for single-shot retrieval |
+| Q4 | The Vision Transformer's encoder follows the design of an earlier text model. Which paper does the paper that introduced that text model cite for the connections it places around each sub-layer? | GraphRAG | Answer is a chain across three papers: ViT builds on the Transformer; the Transformer paper wraps each sub-layer in a residual connection and cites He et al. for it. The question names neither the Transformer nor residual connections, so flat top-k retrieval on the question is expected to return ViT passages, not the cited source |
+| Q5 | BERT reuses the encoder of an earlier architecture. In the paper that introduced that architecture, how is each token's location in the input represented? | Agentic | The second search key (the Transformer paper) is found in the first step. The question avoids the Transformer paper's own wording ("position of the tokens in the sequence"), and BERT's position embeddings are a likely distractor for single-shot retrieval |
+
+Question wording rule: a question must not repeat the wording of its gold passage, except where shared wording is the point (Q1, and the exact token in Q3). Earlier drafts of Q2 and Q5 copied phrases from the gold passage ("skipping one or more layers", "position of the tokens in the sequence"), which would let naive RAG find it directly.
+
+Q2, Q4, and Q5 are drafts until the pilot run (section 7.2) confirms they behave as intended. Q4 also depends on an anchor not yet checked: that the ViT paper says its encoder follows the original Transformer.
+
+### 4.1 Predicted results
+
+Expected gold hit per (question, type), written before any run. The comparison report shows the real result next to each prediction. A wrong prediction is reported, not hidden; it is part of the lesson.
+
+| | Naive | Advanced | Hybrid | GraphRAG | Agentic |
+|---|---|---|---|---|---|
+| Q1 | hit | hit | hit | hit | hit |
+| Q2 | miss or low rank | hit | uncertain | uncertain | hit |
+| Q3 | uncertain | uncertain | hit | hit (via `variant_of`) | hit |
+| Q4 | miss | miss | miss | hit | uncertain |
+| Q5 | miss | miss | miss | uncertain | hit |
 
 Optional extra questions, if useful later: one that needs no retrieval, and one that no paper in the corpus answers, to see whether a type says so.
 
@@ -166,7 +182,7 @@ Outputs: a Markdown comparison report (one table per question, plus a summary gr
 
 Scoring is deliberately simple: gold-evidence hit and rank, plus a human read of the answers. No automated answer grading in the first version.
 
-## 7.1 Question interface
+### 7.1 Question interface
 
 The comparison report is for a prepared run. The demo also needs a way for a person to try a question themselves.
 
@@ -177,6 +193,17 @@ The comparison report is for a prepared run. The demo also needs a way for a per
 - **Not a conversation.** Each question is independent. The interface does not keep a chat history or use earlier turns to rewrite the next question. Agentic RAG may still search more than once inside that one question.
 
 Planned form: a small local web page in Python, started with `uv run python -m ragdemo ui`. The exact UI library is not chosen yet. The command-line runner remains for the full comparison across the provided questions.
+
+### 7.2 Pilot run
+
+Before the other four pipelines are built, run a pilot:
+
+1. Ingest the corpus and check extraction on the gold passages.
+2. Run naive RAG only on Q1 to Q5 and record the gold rank for each.
+3. If naive RAG already ranks the gold evidence in its top k for Q2, Q4, or Q5, reword that question and run again. Q1 should succeed; Q3 is checked against section 4.1.
+4. Record the pilot results and any rewording in `results/pilot.md`.
+
+The pilot checks that each question can show a difference before time is spent on the pipelines meant to fix it.
 
 ## 8. Stack, models, and keys (planned)
 
