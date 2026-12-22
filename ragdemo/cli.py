@@ -56,6 +56,10 @@ def main() -> None:
                                       help="comma-separated arXiv IDs")
     graph_extract_parser.add_argument("--batch-size", type=int, default=1,
                                       help="chunks per LLM call")
+    ui_parser = sub.add_parser(
+        "ui", help="serve the local question page (all five types side by side)")
+    ui_parser.add_argument("--host", default="127.0.0.1")
+    ui_parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if args.command == "fetch":
         ragdemo.fetch.run()
@@ -88,6 +92,9 @@ def main() -> None:
         papers = args.papers.split(",") if args.papers else None
         ragdemo.graph_extract.run(path=Path(args.out), papers=papers,
                                   batch_size=args.batch_size)
+    elif args.command == "ui":
+        from ragdemo import ui
+        ui.run(host=args.host, port=args.port)
 
 
 if __name__ == "__main__":
