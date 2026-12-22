@@ -10,6 +10,7 @@ from ragdemo.models import load_manifest
 
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
+MIN_CHUNK_CHARS = 80
 
 Page = dict[str, Any]
 ExtractFn = Callable[[Path], list[Page]]
@@ -36,7 +37,7 @@ def split_fixed(text: str) -> list[str]:
 
 
 def extract_pages(pdf_path: Path) -> list[Page]:
-    """Real extraction via pymupdf; one dict per page."""
+    """Real extraction via pymupdf; one dict per text block."""
     import pymupdf
 
     pages: list[Page] = []
@@ -44,12 +45,15 @@ def extract_pages(pdf_path: Path) -> list[Page]:
         for page in doc:
             blocks = page.get_text("dict")["blocks"]
             for block in blocks:
+                lines: list[str] = []
+                size = 0.0
                 for line in block.get("lines", []):
                     text = "".join(span["text"] for span in line["spans"]).strip()
-                    if not text:
-                        continue
-                    size = max(span["size"] for span in line["spans"])
-                    pages.append({"size": size, "text": text})
+                    if text:
+                        lines.append(text)
+                        size = max(size, max(span["size"] for span in line["spans"]))
+                if lines:
+                    pages.append({"size": size, "text": "\n".join(lines)})
     return pages
 
 
@@ -62,7 +66,8 @@ def page_to_chunks(
     section = "front matter"
     for page in pages:
         if page["size"] >= heading_size and len(page["text"]) < 100:
-            section = page["text"]
+            section = page["text"].replace("\n", " ")
+            continue
         if page["size"] >= heading_size and len(page["text"]) >= 100:
             pieces = [page["text"]]
         else:
@@ -85,6 +90,14 @@ def ingest_pdf(pdf_path: Path, out_path: Path, extract: ExtractFn) -> list[dict]
     pages = extract(pdf_path)
     arxiv_id = pdf_path.stem
     chunks = page_to_chunks(pages, arxiv_id)
+    chunks = [
+        c
+        for c in chunks
+        if len(c["text"]) >= MIN_CHUNK_CHARS and any(ch.isalnum() for ch in c["text"])
+    ]
+    chunks = [
+        {**c, "ordinal": i, "id": f"{arxiv_id}_{i}"} for i, c in enumerate(chunks)
+    ]
     with out_path.open("a") as f:
         for chunk in chunks:
             f.write(json.dumps(chunk, ensure_ascii=False) + "\n")

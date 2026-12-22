@@ -19,7 +19,7 @@ def fetch_papers(client: httpx.Client, cache_dir: Path) -> list[tuple[str, str]]
         if dest.exists():
             continue
         try:
-            response = client.get(paper.pdf_url)
+            response = client.get(str(paper.pdf_url))
             response.raise_for_status()
             dest.write_bytes(response.content)
         except httpx.HTTPError as exc:
