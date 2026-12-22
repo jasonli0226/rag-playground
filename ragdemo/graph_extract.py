@@ -21,6 +21,16 @@ EDGES_PATH = Path("corpus/graph_edges.yaml")
 
 
 def write_edges(path: Path, edges: list[dict], model: str) -> None:
+    existing = 0
+    if path.exists():
+        existing = len(load_edges(path).get("edges", []))
+        if existing > len(edges):
+            # refuse to shrink: a partial in-memory list must not clobber
+            # more complete on-disk state (crash or merge bug protection)
+            raise ValueError(
+                f"refusing to write {len(edges)} edges over {existing} "
+                f"in {path}"
+            )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(yaml.safe_dump(
         {"extraction_model": model, "edges": edges},
@@ -166,8 +176,13 @@ def run(path: Path = EDGES_PATH, model: str | None = None,
                   file=sys.stderr)
     edges = []
     pending = [c for c in chunks if c["id"] not in done]
-    edges.extend(e for c in chunks if c["id"] in done
-                 for e in done[c["id"]])
+    if path.exists():
+        # seed from ALL on-disk edges, not just this scope: the guard on
+        # write_edges requires in-memory state >= on-disk state
+        edges.extend(load_edges(path).get("edges", []))
+    else:
+        edges.extend(e for c in chunks if c["id"] in done
+                     for e in done[c["id"]])
 
     def work(batch: list[dict]) -> list[dict]:
         return extract_batch_edges(batch) if len(batch) > 1 \
