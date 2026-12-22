@@ -2,7 +2,7 @@
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
-> **Status: scaffolding, corpus pipeline, shared indexes, retrieval pipelines, generation, and the comparison runner implemented** (`fetch`, `ingest`, `index`, `search`, `pipeline`, `ask`, `compare`, `graph-extract`); GraphRAG edges are being extracted and reviewed, agentic RAG and the question UI are next. See [docs/DESIGN.md](docs/DESIGN.md) for the design, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams, [docs/APPROACHES.md](docs/APPROACHES.md) for how the five RAG types work and compare, and [docs/WORKLOG.md](docs/WORKLOG.md) for the build log and lessons.
+> **Status: scaffolding, corpus pipeline, shared indexes, retrieval pipelines, generation, the comparison runner, and the GraphRAG pipeline implemented** (`fetch`, `ingest`, `index`, `search`, `pipeline`, `ask`, `compare`, `graph-extract`, `graphrag`); the agentic RAG pipeline and the question UI are next. See [docs/DESIGN.md](docs/DESIGN.md) for the design, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams, [docs/APPROACHES.md](docs/APPROACHES.md) for how the five RAG types work and compare, and [docs/WORKLOG.md](docs/WORKLOG.md) for the build log and lessons.
 > This repository is private on `jasonli0226`.
 
 ## Why this demo

@@ -17,3 +17,9 @@ questions:
   - id: Q3
     question: What does the model name ViT-L/16 mean?
     gold: ["2010.11929_32"]
+  - id: Q4
+    question: >-
+      The paper that introduced ViT builds its model design on which earlier
+      text model, and what technique does that model apply around each of its
+      sub-layers?
+    gold: ["2010.11929_16", "1706.03762_17"]
