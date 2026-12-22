@@ -6,9 +6,13 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "httpx>=0.28",
+    "pgvector>=0.3",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.0",
     "pymupdf>=1.24",
     "pyyaml>=6.0",
+    "rank-bm25>=0.2",
+    "sentence-transformers>=3.0",
 ]
 
 [dependency-groups]
@@ -16,6 +20,9 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.6",
 ]
+
+[tool.pytest.ini_options]
+markers = ["pgvector: tests that run against a real pgvector database (opt-in)"]
 
 [tool.uv.build-backend]
 module-name = "ragdemo"
