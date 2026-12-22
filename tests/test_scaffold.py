@@ -14,6 +14,7 @@ def test_cli_help_lists_subcommands():
         capture_output=True,
         text=True,
         cwd=ROOT,
+        check=False,
     )
     assert result.returncode == 0
     for name in ("fetch", "ingest"):
@@ -32,5 +33,6 @@ def test_cache_ignored():
         ["git", "check-ignore", "corpus/cache/foo.pdf"],
         cwd=ROOT,
         capture_output=True,
+        check=False,
     )
     assert result.returncode == 0

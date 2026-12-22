@@ -4,7 +4,6 @@ import sys
 from pathlib import Path
 
 import httpx
-import yaml
 
 from ragdemo.models import load_manifest
 
