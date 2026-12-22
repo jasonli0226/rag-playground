@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import sys
 
-from ragdemo.rerank import cross_encoder, rerank
-from ragdemo.search import vector_search
+from rag_playground.rerank import cross_encoder, rerank
+from rag_playground.search import vector_search
 
 
 def _model_fn(question: str, texts: list[str]) -> list[float]:

@@ -6,7 +6,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
-from ragdemo.models import load_manifest
+from rag_playground.models import load_manifest
 
 CHUNK_SIZE = 800
 CHUNK_OVERLAP = 100
@@ -113,7 +113,7 @@ def run(
     expected = {paper.arxiv_id for paper in load_manifest()}
     missing = expected - {pdf.stem for pdf in pdfs}
     if not pdfs or missing == expected:
-        print(f"No cached PDFs found in {cache_dir}; run `ragdemo fetch` first.")
+        print(f"No cached PDFs found in {cache_dir}; run `rag_playground fetch` first.")
         sys.exit(1)
     if missing:
         print(f"Warning: {len(missing)} manifest paper(s) not in cache: {sorted(missing)}")

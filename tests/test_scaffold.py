@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def test_cli_help_lists_subcommands():
     result = subprocess.run(
-        ["uv", "run", "python", "-m", "ragdemo", "--help"],
+        ["uv", "run", "python", "-m", "rag_playground", "--help"],
         capture_output=True,
         text=True,
         cwd=ROOT,

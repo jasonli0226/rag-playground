@@ -6,7 +6,7 @@ import os
 
 EMBEDDING_DIM = 384  # all-MiniLM-L6-v2
 
-DEFAULT_DATABASE_URL = "postgres://ragdemo:ragdemo@localhost:5432/ragdemo"
+DEFAULT_DATABASE_URL = "postgres://rag_playground:rag_playground@localhost:5432/rag_playground"
 
 SCHEMA_SQL = [
     "CREATE EXTENSION IF NOT EXISTS vector",

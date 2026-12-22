@@ -5,24 +5,24 @@ from pathlib import Path
 import pytest
 import yaml
 
-from ragdemo import generate
+from rag_playground import generate
 
 
 def test_missing_env_vars_fail_with_clear_error(tmp_path, monkeypatch, capsys):
     # run outside the repo so a developer's real .env cannot satisfy config
     monkeypatch.chdir(tmp_path)
-    monkeypatch.delenv("RAGDEMO_LLM_BASE_URL", raising=False)
-    monkeypatch.delenv("RAGDEMO_LLM_API_KEY", raising=False)
-    monkeypatch.delenv("RAGDEMO_LLM_MODEL", raising=False)
+    monkeypatch.delenv("RAGPLAYGROUND_LLM_BASE_URL", raising=False)
+    monkeypatch.delenv("RAGPLAYGROUND_LLM_API_KEY", raising=False)
+    monkeypatch.delenv("RAGPLAYGROUND_LLM_MODEL", raising=False)
     with pytest.raises(SystemExit):
         generate.load_config()
-    assert "RAGDEMO_LLM" in capsys.readouterr().err
+    assert "RAGPLAYGROUND_LLM" in capsys.readouterr().err
 
 
 def test_config_defaults_model_pin_and_temp(monkeypatch):
-    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
-    monkeypatch.delenv("RAGDEMO_LLM_MODEL", raising=False)
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_API_KEY", "sk-test")
+    monkeypatch.delenv("RAGPLAYGROUND_LLM_MODEL", raising=False)
     config = generate.load_config()
     assert config["model"] == "deepseek/deepseek-v4.1-flash-1017"
     assert config["temperature"] == 0.0
@@ -37,8 +37,8 @@ def test_generate_answer_posts_chat_completion(monkeypatch):
                    "usage": {"prompt_tokens": 10, "completion_tokens": 5}}
         return FakeResponse(payload)
 
-    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_API_KEY", "sk-test")
     monkeypatch.setattr(generate.http, "post", fake_post)
     answer = generate.answer("Q", evidence=[("c1", "p", "s", 0.9, "text")])
     assert answer["text"] == "Adam, 4000 steps"
@@ -50,8 +50,8 @@ def test_generate_answer_posts_chat_completion(monkeypatch):
 
 
 def test_generate_empty_content_is_clear_error(monkeypatch):
-    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_API_KEY", "sk-test")
     monkeypatch.setattr(
         generate.http, "post",
         lambda *a, **kw: FakeResponse(
@@ -62,8 +62,8 @@ def test_generate_empty_content_is_clear_error(monkeypatch):
 
 
 def test_generate_error_is_clear(monkeypatch):
-    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "https://openrouter.ai/api/v1")
-    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_BASE_URL", "https://openrouter.ai/api/v1")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_API_KEY", "sk-test")
     monkeypatch.setattr(
         generate.http, "post",
         lambda *a, **kw: FakeResponse({"error": {"message": "nope"}}),

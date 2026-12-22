@@ -11,9 +11,9 @@ import re
 
 import networkx as nx
 
-from ragdemo.graph_extract import EDGES_PATH, load_edges
-from ragdemo.pipelines.hybrid import retrieve as hybrid_retrieve
-from ragdemo.search import bm25_search, vector_search
+from rag_playground.graph_extract import EDGES_PATH, load_edges
+from rag_playground.pipelines.hybrid import retrieve as hybrid_retrieve
+from rag_playground.search import bm25_search, vector_search
 
 
 def build_graph(edges: list[dict]) -> nx.Graph:
@@ -146,7 +146,7 @@ def load_graph(path=EDGES_PATH) -> nx.Graph:
 
 def chunk_row_lookup() -> dict:
     """Map chunk_id -> evidence tuple for every chunk in the corpus."""
-    from ragdemo.index import load_chunks
+    from rag_playground.index import load_chunks
 
     rows = {}
     for c in load_chunks():

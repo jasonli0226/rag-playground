@@ -1,6 +1,6 @@
 """Tests for the BM25 tokenizer and index persistence."""
 
-from ragdemo.bm25 import tokenize
+from rag_playground.bm25 import tokenize
 
 
 def test_tokenizer_keeps_identifiers_whole():

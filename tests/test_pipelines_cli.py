@@ -4,12 +4,12 @@ import sys
 
 import pytest
 
-from ragdemo import cli
+from rag_playground import cli
 
 
 def run_cli(*argv):
     argv_backup = sys.argv
-    sys.argv = ["ragdemo", *argv]
+    sys.argv = ["rag_playground", *argv]
     try:
         cli.main()
     finally:
@@ -22,7 +22,7 @@ def test_cli_lists_pipeline_subcommand():
 
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        ["uv", "run", "python", "-m", "ragdemo", "--help"],
+        ["uv", "run", "python", "-m", "rag_playground", "--help"],
         capture_output=True, text=True, cwd=root, check=False,
     )
     assert result.returncode == 0
@@ -35,7 +35,7 @@ def test_cli_invalid_pipeline_type_rejected():
 
 
 def test_cli_pipeline_k_nonpositive_errors(monkeypatch, capsys):
-    from ragdemo.pipelines import naive
+    from rag_playground.pipelines import naive
 
     monkeypatch.setattr(
         cli, "PIPELINES",
@@ -47,7 +47,7 @@ def test_cli_pipeline_k_nonpositive_errors(monkeypatch, capsys):
 
 
 def test_cli_pipeline_rejects_candidates_for_naive(monkeypatch, capsys):
-    from ragdemo.pipelines import naive
+    from rag_playground.pipelines import naive
 
     monkeypatch.setattr(cli, "PIPELINES", {"naive": naive.retrieve})
     with pytest.raises(SystemExit):

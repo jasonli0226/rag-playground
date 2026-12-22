@@ -1,4 +1,4 @@
-# Design: RAG Types Demo
+# Design: RAG Playground
 
 Status: design only. No implementation yet.
 
@@ -191,7 +191,7 @@ The comparison report is for a prepared run. The demo also needs a way for a per
 - **Gold evidence.** Shown only for a provided question, which has labelled gold evidence. A typed question has no gold label, so gold hit and gold rank are not shown.
 - **Not a conversation.** Each question is independent. The interface does not keep a chat history or use earlier turns to rewrite the next question. Agentic RAG may still search more than once inside that one question.
 
-Planned form: a small local web page in Python, started with `uv run python -m ragdemo ui`. The exact UI library is not chosen yet. The command-line runner remains for the full comparison across the provided questions.
+Planned form: a small local web page in Python, started with `uv run python -m rag_playground ui`. The exact UI library is not chosen yet. The command-line runner remains for the full comparison across the provided questions.
 
 ### 7.2 Pilot run
 
@@ -225,7 +225,7 @@ Model choices are proposals and will be confirmed when implementation starts.
 ## 9. Proposed project structure
 
 ```
-rag-types-demo/
+rag-playground/
 ├── README.md
 ├── pyproject.toml             # Python project managed by uv
 ├── uv.lock                    # locked dependencies
@@ -239,7 +239,7 @@ rag-types-demo/
 │   └── cache/                 # fetched PDFs and extracted text, local only, gitignored
 ├── questions/
 │   └── questions.yaml         # questions, target type, gold evidence
-├── ragdemo/
+├── rag_playground/
 │   ├── fetch.py               # download papers listed in the manifest
 │   ├── ingest.py              # extract text and chunk
 │   ├── indexes.py             # embeddings, pgvector in Postgres, BM25 in Python

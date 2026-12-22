@@ -6,7 +6,7 @@ import json
 import sys
 from pathlib import Path
 
-from ragdemo.bm25 import load, tokenize
+from rag_playground.bm25 import load, tokenize
 
 CACHE_DIR = Path("corpus/cache")
 BM25_PATH = CACHE_DIR / "bm25.pkl"
@@ -14,13 +14,13 @@ SEARCH_N = 5
 
 
 def open_conn():
-    from ragdemo import db
+    from rag_playground import db
 
     return db.connect_with_dim_check()
 
 
 def query_embedder(query: str) -> list[float]:
-    from ragdemo.index import embedder
+    from rag_playground.index import embedder
 
     return embedder([query])[0]
 

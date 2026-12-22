@@ -1,4 +1,4 @@
-# RAG Types Demo (Design)
+# RAG Playground (Design)
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
@@ -72,7 +72,7 @@ Keyword search stays **BM25 in Python**. Postgres full-text search ranks with `t
 ## Planned layout
 
 ```
-rag-types-demo/
+rag-playground/
 ├── README.md
 ├── pyproject.toml          # Python project, managed by uv
 ├── uv.lock                 # locked dependencies
@@ -85,7 +85,7 @@ rag-types-demo/
 ├── corpus/
 │   ├── manifest.yaml       # citations, metadata, licenses; fetched papers stay local in cache/
 │   └── cache/              # gitignored: PDFs and chunks.jsonl
-├── ragdemo/                # CLI: fetch, ingest, index, search, pipeline; runner planned
+├── rag_playground/                # CLI: fetch, ingest, index, search, pipeline; runner planned
 ├── questions/              # planned: demo questions with gold evidence labels
 └── results/                # planned: comparison output from real runs
 ```
@@ -102,10 +102,10 @@ uv sync
 docker compose up -d
 
 # fetch the papers listed in the manifest into the local cache (not committed)
-uv run python -m ragdemo fetch
+uv run python -m rag_playground fetch
 
 # extract text from the cached PDFs and write chunk records
-uv run python -m ragdemo ingest
+uv run python -m rag_playground ingest
 ```
 
 `fetch` skips PDFs already in `corpus/cache/`, and if any paper cannot be downloaded it lists the failed IDs and exits non-zero. `ingest` writes `corpus/cache/chunks.jsonl`, one JSON object per chunk with `id`, `paper_arxiv_id`, `section`, `text`, and `ordinal`. Chunking is section-aware where headings are detectable, otherwise fixed at about 800 characters with about 100 characters of overlap; very short fragments (under 80 characters) are dropped. Each manifest paper must already be in the cache before `ingest` runs.
@@ -116,7 +116,7 @@ uv run python -m ragdemo ingest
 
 ```bash
 # Postgres must be up (docker compose up -d)
-uv run python -m ragdemo index
+uv run python -m rag_playground index
 ```
 
 - **pgvector**: chunk rows + embeddings go into the `chunks` table
@@ -139,15 +139,15 @@ uv run python -m ragdemo index
   list (`6 References`, `Bibliography`, …) are excluded from both
   indexes; the excluded count is printed.
 - **Database URL**: `DATABASE_URL` env var, default
-  `postgres://ragdemo:ragdemo@localhost:5432/ragdemo` (matches
+  `postgres://rag_playground:rag_playground@localhost:5432/rag_playground` (matches
   `docker-compose.yml`).
 
 `search` queries either index:
 
 ```bash
-uv run python -m ragdemo search "shortcut connections resnet"          # vector top-5
-uv run python -m ragdemo search "ViT-L/16" --mode bm25                 # BM25 top-5
-uv run python -m ragdemo search "Adam warmup" --n 10                   # more results
+uv run python -m rag_playground search "shortcut connections resnet"          # vector top-5
+uv run python -m rag_playground search "ViT-L/16" --mode bm25                 # BM25 top-5
+uv run python -m rag_playground search "Adam warmup" --n 10                   # more results
 ```
 
 Output per result: chunk id, paper id, section, score (cosine
@@ -158,7 +158,7 @@ The opt-in pgvector integration test runs against the real database
 when it is up:
 
 ```bash
-RAGDEMO_PGVECTOR_TEST=1 uv run pytest -m pgvector
+RAGPLAYGROUND_PGVECTOR_TEST=1 uv run pytest -m pgvector
 ```
 
 The advanced pipeline uses a cross-encoder for reranking:
@@ -172,9 +172,9 @@ The advanced pipeline uses a cross-encoder for reranking:
 format as `search`:
 
 ```bash
-uv run python -m ragdemo pipeline --type naive    --question "Adam warmup"
-uv run python -m ragdemo pipeline --type advanced --question "shortcut connections resnet" --k 5
-uv run python -m ragdemo pipeline --type hybrid   --question "ViT-L/16" --k 5
+uv run python -m rag_playground pipeline --type naive    --question "Adam warmup"
+uv run python -m rag_playground pipeline --type advanced --question "shortcut connections resnet" --k 5
+uv run python -m rag_playground pipeline --type hybrid   --question "ViT-L/16" --k 5
 ```
 
 - **naive** — top-k vector search.
@@ -196,10 +196,10 @@ uv run python -m ragdemo pipeline --type hybrid   --question "ViT-L/16" --k 5
 
 ```bash
 # run all questions through all five types and write the comparison
-uv run python -m ragdemo compare --out results/
+uv run python -m rag_playground compare --out results/
 
 # run one question through one type, showing retrieved evidence
-uv run python -m ragdemo ask --type hybrid --question Q3
+uv run python -m rag_playground ask --type hybrid --question Q3
 ```
 
 Generation is optional: if no LLM is configured, `compare` still writes
@@ -213,8 +213,8 @@ type and writes `results/report.md` and `results/trace.json` (gold hit,
 gold rank, evidence, answer, model, token usage per run).
 
 ```bash
-uv run python -m ragdemo ask --type hybrid --question "What does the model name ViT-L/16 mean?"
-uv run python -m ragdemo compare --out results/
+uv run python -m rag_playground ask --type hybrid --question "What does the model name ViT-L/16 mean?"
+uv run python -m rag_playground compare --out results/
 ```
 
 The generator is an OpenAI-compatible chat client. Model ID is pinned to
@@ -223,9 +223,9 @@ The generator is an OpenAI-compatible chat client. Model ID is pinned to
 repo root (copy `env.example`):
 
 ```dotenv
-RAGDEMO_LLM_BASE_URL=https://openrouter.ai/api/v1
-RAGDEMO_LLM_API_KEY=sk-or-v1-...
-# RAGDEMO_LLM_MODEL=deepseek/deepseek-v4.1-flash-1017
+RAGPLAYGROUND_LLM_BASE_URL=https://openrouter.ai/api/v1
+RAGPLAYGROUND_LLM_API_KEY=sk-or-v1-...
+# RAGPLAYGROUND_LLM_MODEL=deepseek/deepseek-v4.1-flash-1017
 ```
 
 Real environment variables win over `.env`. Pointing `BASE_URL` at a
@@ -239,7 +239,7 @@ The page shows the five RAG types side by side for that question: retrieved evid
 
 ```bash
 # planned: open the local question interface
-uv run python -m ragdemo ui
+uv run python -m rag_playground ui
 ```
 
 The command-line comparison above stays available for a full run of every provided question through every type.

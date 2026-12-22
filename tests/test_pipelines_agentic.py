@@ -4,8 +4,8 @@ import json
 
 import pytest
 
-from ragdemo.pipelines import agentic
-from ragdemo.pipelines.agentic import ControllerError, run_loop
+from rag_playground.pipelines import agentic
+from rag_playground.pipelines.agentic import ControllerError, run_loop
 
 
 def llm(responses):
@@ -219,8 +219,8 @@ def test_no_retrieval_needed():
 
 def test_llm_unreachable_raises(monkeypatch):
     # no fake: real path, config points nowhere
-    monkeypatch.setenv("RAGDEMO_LLM_BASE_URL", "http://127.0.0.1:1")
-    monkeypatch.setenv("RAGDEMO_LLM_API_KEY", "x")
-    monkeypatch.setenv("RAGDEMO_LLM_MODEL", "m")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_BASE_URL", "http://127.0.0.1:1")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_API_KEY", "x")
+    monkeypatch.setenv("RAGPLAYGROUND_LLM_MODEL", "m")
     with pytest.raises(ControllerError):
         agentic.retrieve("Q?", k=2)

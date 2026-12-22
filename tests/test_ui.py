@@ -5,7 +5,7 @@ import urllib.request
 
 import pytest
 
-from ragdemo import ui
+from rag_playground import ui
 
 ROW = ("c1", "p1", "s1", 1.0, "text one")
 ROWS = [("c1", "p1", "s1", 1.0, "t1"), ("c2", "p2", "s2", 0.8, "t2")]

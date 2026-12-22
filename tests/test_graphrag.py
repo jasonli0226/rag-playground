@@ -1,7 +1,7 @@
 """Tests for the GraphRAG pipeline."""
 
 
-from ragdemo import graphrag
+from rag_playground import graphrag
 
 
 def test_build_graph_loads_edges_and_dedupes():

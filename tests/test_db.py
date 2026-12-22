@@ -2,7 +2,7 @@
 
 import pytest
 
-from ragdemo import db
+from rag_playground import db
 
 
 class FakeCursor:

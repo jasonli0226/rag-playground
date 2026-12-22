@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import sys
 
-from ragdemo.search import bm25_search, vector_search, with_metadata
+from rag_playground.search import bm25_search, vector_search, with_metadata
 
 RRF_K = 60
 

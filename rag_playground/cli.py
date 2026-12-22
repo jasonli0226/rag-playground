@@ -1,17 +1,17 @@
-"""Command-line entry for the ragdemo package."""
+"""Command-line entry for the rag_playground package."""
 
 import argparse
 from pathlib import Path
 
-import ragdemo.compare
-import ragdemo.fetch
-import ragdemo.generate
-import ragdemo.graph_extract
-import ragdemo.index
-import ragdemo.ingest
-import ragdemo.search
-from ragdemo import graphrag
-from ragdemo.pipelines import advanced, agentic, hybrid, naive
+import rag_playground.compare
+import rag_playground.fetch
+import rag_playground.generate
+import rag_playground.graph_extract
+import rag_playground.index
+import rag_playground.ingest
+import rag_playground.search
+from rag_playground import graphrag
+from rag_playground.pipelines import advanced, agentic, hybrid, naive
 
 PIPELINES = {
     "naive": naive.retrieve,
@@ -25,7 +25,7 @@ CANDIDATES_DEFAULT = {"naive": None, "advanced": 25, "hybrid": 50,
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(prog="ragdemo")
+    parser = argparse.ArgumentParser(prog="rag_playground")
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("fetch", help="download manifest papers into the local cache")
     sub.add_parser("ingest", help="extract text from cached PDFs and write chunks")
@@ -62,13 +62,13 @@ def main() -> None:
     ui_parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     if args.command == "fetch":
-        ragdemo.fetch.run()
+        rag_playground.fetch.run()
     elif args.command == "ingest":
-        ragdemo.ingest.run()
+        rag_playground.ingest.run()
     elif args.command == "index":
-        ragdemo.index.run()
+        rag_playground.index.run()
     elif args.command == "search":
-        ragdemo.search.run(args.query, n=args.n, mode=args.mode)
+        rag_playground.search.run(args.query, n=args.n, mode=args.mode)
     elif args.command in ("pipeline", "ask"):
         kwargs = {}
         default = CANDIDATES_DEFAULT[args.type]
@@ -83,17 +83,17 @@ def main() -> None:
             snippet = text[:120].replace("\n", " ")
             print(f"{chunk_id}  {paper}  {section}  {score:.4f}  {snippet}")
         if args.command == "ask":
-            answer = ragdemo.generate.answer(args.question, results)
+            answer = rag_playground.generate.answer(args.question, results)
             print(f"\n[{answer['model']}] {answer['text']}")
 
     elif args.command == "compare":
-        ragdemo.compare.run()
+        rag_playground.compare.run()
     elif args.command == "graph-extract":
         papers = args.papers.split(",") if args.papers else None
-        ragdemo.graph_extract.run(path=Path(args.out), papers=papers,
+        rag_playground.graph_extract.run(path=Path(args.out), papers=papers,
                                   batch_size=args.batch_size)
     elif args.command == "ui":
-        from ragdemo import ui
+        from rag_playground import ui
         ui.run(host=args.host, port=args.port)
 
 

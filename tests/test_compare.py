@@ -2,14 +2,14 @@
 
 import json
 
-from ragdemo import cli, compare
+from rag_playground import cli, compare
 
 
 def run_cli(*argv):
     import sys
 
     argv_backup = sys.argv
-    sys.argv = ["ragdemo", *argv]
+    sys.argv = ["rag_playground", *argv]
     try:
         cli.main()
     finally:
@@ -84,7 +84,7 @@ def test_compare_skips_generation_without_config(tmp_path, monkeypatch):
 
 
 def test_compare_generation_failure_does_not_abort_run(tmp_path, monkeypatch):
-    from ragdemo import generate as generate_mod
+    from rag_playground import generate as generate_mod
 
     def fake_load_questions():
         return [{"id": "Q1", "question": "q1", "gold": []},
@@ -111,7 +111,7 @@ def test_compare_generation_failure_does_not_abort_run(tmp_path, monkeypatch):
 
 
 def test_graphrag_pipeline_registered(monkeypatch, capsys):
-    from ragdemo import cli as cli_mod
+    from rag_playground import cli as cli_mod
 
     monkeypatch.setitem(
         cli_mod.PIPELINES, "graphrag",
@@ -122,7 +122,7 @@ def test_graphrag_pipeline_registered(monkeypatch, capsys):
 
 
 def test_agentic_pipeline_registered(monkeypatch, capsys):
-    from ragdemo import cli as cli_mod
+    from rag_playground import cli as cli_mod
 
     monkeypatch.setitem(
         cli_mod.PIPELINES, "agentic",
@@ -145,8 +145,8 @@ def test_cli_ask_dispatch(monkeypatch, capsys):
                 "usage": {"prompt_tokens": 1, "completion_tokens": 1}}
 
     monkeypatch.setattr(cli, "PIPELINES", {"naive": fake_retrieve})
-    monkeypatch.setattr(cli.ragdemo.generate, "answer", fake_answer)
-    monkeypatch.setattr(cli.ragdemo.generate, "load_config",
+    monkeypatch.setattr(cli.rag_playground.generate, "answer", fake_answer)
+    monkeypatch.setattr(cli.rag_playground.generate, "load_config",
                         lambda: {"model": "m", "api_key": "k",
                                  "base_url": "http://x", "temperature": 0.0})
     run_cli("ask", "--type", "naive", "--question", "some question")

@@ -1,7 +1,7 @@
 """LLM answer generation over retrieved evidence.
 
-Config comes from the environment: RAGDEMO_LLM_BASE_URL,
-RAGDEMO_LLM_API_KEY, RAGDEMO_LLM_MODEL. Values are read from the real
+Config comes from the environment: RAGPLAYGROUND_LLM_BASE_URL,
+RAGPLAYGROUND_LLM_API_KEY, RAGPLAYGROUND_LLM_MODEL. Values are read from the real
 environment first, then from a gitignored .env in the working directory.
 A missing value stops the run with a clear message; model outputs are
 never faked.
@@ -31,14 +31,14 @@ class GenerationError(RuntimeError):
 def load_config() -> dict:
     # real environment variables win over .env (override=False)
     load_dotenv(Path(".env"), override=False)
-    base_url = os.environ.get("RAGDEMO_LLM_BASE_URL")
-    api_key = os.environ.get("RAGDEMO_LLM_API_KEY")
-    model = os.environ.get("RAGDEMO_LLM_MODEL", MODEL_PIN)
+    base_url = os.environ.get("RAGPLAYGROUND_LLM_BASE_URL")
+    api_key = os.environ.get("RAGPLAYGROUND_LLM_API_KEY")
+    model = os.environ.get("RAGPLAYGROUND_LLM_MODEL", MODEL_PIN)
     missing = [
         name
         for name, value in [
-            ("RAGDEMO_LLM_BASE_URL", base_url),
-            ("RAGDEMO_LLM_API_KEY", api_key),
+            ("RAGPLAYGROUND_LLM_BASE_URL", base_url),
+            ("RAGPLAYGROUND_LLM_API_KEY", api_key),
         ]
         if not value
     ]

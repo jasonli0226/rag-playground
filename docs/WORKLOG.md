@@ -17,7 +17,7 @@ similar. The design is `DESIGN.md`; the mechanics are in `ARCHITECTURE.md`.
 | 4 | LLM answer generation, question set with gold labels, comparison runner | Merged (PR #5) |
 | 5 | GraphRAG: edge extraction tooling merged (PR #6); edges under review; pipeline next | In progress |
 | 6 | Agentic RAG: controller loop (decide → search → assess → reformulate) | Planned |
-| 7 | Local question interface (`ragdemo ui`) | Planned |
+| 7 | Local question interface (`rag_playground ui`) | Planned |
 
 ## How the work is sliced
 
@@ -107,7 +107,7 @@ measures the *retrieval strategies*, not differing plumbing.
 - **TDD on every slice.** Tests first, watch them fail, then the minimum
   code. The suite is small but each behavior change has a test that would
   fail without it; integration tests against real pgvector run opt-in
-  (`RAGDEMO_PGVECTOR_TEST=1`) with docker compose.
+  (`RAGPLAYGROUND_PGVECTOR_TEST=1`) with docker compose.
 - **One PR per slice, runnable at every merge.** `main` always works:
   fetch → ingest → index → search → pipeline → ask → compare all run
   after any merged slice.
