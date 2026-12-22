@@ -15,9 +15,10 @@ similar. The design is `DESIGN.md`; the mechanics are in `ARCHITECTURE.md`.
 | 2 | Shared indexes: pgvector embeddings + Python BM25 | Merged (PR #2) |
 | 3 | Retrieval pipelines: naive, advanced (cross-encoder rerank), hybrid (RRF) | Merged (PR #3) |
 | 4 | LLM answer generation, question set with gold labels, comparison runner | Merged (PR #5) |
-| 5 | GraphRAG: edge extraction tooling merged (PR #6); edges under review; pipeline next | In progress |
-| 6 | Agentic RAG: controller loop (decide → search → assess → reformulate) | Planned |
-| 7 | Local question interface (`rag_playground ui`) | Planned |
+| 5 | GraphRAG: edge extraction tooling (PR #6); anchored-walk pipeline + reviewed edges (PR #8) | Merged |
+| 6 | Agentic RAG: controller loop (decide → search → assess → reformulate) | Merged (PR #9) |
+| 7 | Local question interface (`rag_playground ui`) | Merged (PR #10) |
+| — | Full 5×5 comparison run: `results/report.md` + `results/trace.json` | Next |
 
 ## How the work is sliced
 

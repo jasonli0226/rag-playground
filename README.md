@@ -2,8 +2,7 @@
 
 A teaching demo that runs the **same questions** through **five types of RAG** over a shared corpus of **deep learning papers**, and puts the results side by side so the differences between the types are visible rather than described.
 
-> **Status: scaffolding, corpus pipeline, shared indexes, retrieval pipelines, generation, the comparison runner, and the GraphRAG pipeline implemented** (`fetch`, `ingest`, `index`, `search`, `pipeline`, `ask`, `compare`, `graph-extract`, `graphrag`); the agentic RAG pipeline and the question UI are next. See [docs/DESIGN.md](docs/DESIGN.md) for the design, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams, [docs/APPROACHES.md](docs/APPROACHES.md) for how the five RAG types work and compare, and [docs/WORKLOG.md](docs/WORKLOG.md) for the build log and lessons.
-> This repository is private on `jasonli0226`.
+> **Status: all five RAG types implemented** (naive, advanced rerank, hybrid RRF, GraphRAG, agentic) plus generation, the comparison runner, and the local question UI. The full 5×5 comparison run is still to come; `results/` will hold its output. See [docs/DESIGN.md](docs/DESIGN.md) for the design, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for diagrams, [docs/APPROACHES.md](docs/APPROACHES.md) for how the five RAG types work and compare, and [docs/WORKLOG.md](docs/WORKLOG.md) for the build log and lessons.
 
 ## Why this demo
 
@@ -52,13 +51,13 @@ For each (question, type) pair the runner records:
 
 Every number in a report must come from an actual run. The design contains **no results**.
 
-## Planned stack
+## Stack
 
-The demo stays in **Python**, managed with **uv**. Chunks, their metadata, and their embeddings are stored in **Postgres with pgvector**, planned to run locally in Docker. Vector search uses pgvector cosine distance.
+The playground stays in **Python**, managed with **uv**. Chunks, their metadata, and their embeddings are stored in **Postgres with pgvector**, run locally in Docker. Vector search uses pgvector cosine distance.
 
 Keyword search stays **BM25 in Python**. Postgres full-text search ranks with `ts_rank`, which is not BM25, so hybrid retrieval does not treat Postgres full-text search as BM25.
 
-| Piece | Planned choice |
+| Piece | Choice |
 |---|---|
 | Language | Python |
 | Environment and lockfile | uv (`pyproject.toml`, `uv.lock`) |
@@ -67,13 +66,14 @@ Keyword search stays **BM25 in Python**. Postgres full-text search ranks with `t
 | Embeddings | Local `sentence-transformers`, for example `all-MiniLM-L6-v2` |
 | Reranker | Local cross-encoder, for example `ms-marco-MiniLM-L-6-v2` |
 | Graph | NetworkX, a lightweight local graph |
-| Generation | Optional LLM, only if a key or a local model is already available |
+| Generation | OpenAI-compatible LLM via `RAGPLAYGROUND_LLM_*` (see below); retrieval-only mode without it |
 
-## Planned layout
+## Layout
 
 ```
 rag-playground/
 ├── README.md
+├── LICENSE
 ├── pyproject.toml          # Python project, managed by uv
 ├── uv.lock                 # locked dependencies
 ├── docker-compose.yml      # local Postgres with pgvector
@@ -84,15 +84,16 @@ rag-playground/
 │   └── WORKLOG.md
 ├── corpus/
 │   ├── manifest.yaml       # citations, metadata, licenses; fetched papers stay local in cache/
+│   ├── graph_edges.yaml    # reviewed LLM-extracted graph edges (4 papers)
 │   └── cache/              # gitignored: PDFs and chunks.jsonl
-├── rag_playground/                # CLI: fetch, ingest, index, search, pipeline; runner planned
-├── questions/              # planned: demo questions with gold evidence labels
-└── results/                # planned: comparison output from real runs
+├── rag_playground/         # CLI: fetch, ingest, index, search, pipeline, ask, compare, graph-extract, ui
+├── questions/              # demo questions with gold evidence labels
+└── results/                # comparison output from real runs
 ```
 
 ## Implemented: corpus fetch and ingest
 
-The project scaffolding, the paper manifest, the corpus pipeline, the shared indexes, and the retrieval pipelines exist. Still planned only: comparison, and the question UI.
+The project scaffolding, the paper manifest, the corpus pipeline, the shared indexes, the retrieval pipelines, generation, comparison, and the question UI exist. Still to come: the first full 5×5 comparison run committed under `results/`.
 
 ```bash
 # install the locked Python environment
@@ -166,7 +167,7 @@ The advanced pipeline uses a cross-encoder for reranking:
 `233902d25c440f23af6f7d6e94d2946bac0bee0a` (resolved from the HF hub,
 2026-12-28); it downloads on first use.
 
-## Implemented: retrieval pipelines
+## Implemented: all five types runnable (slices 5–7)
 
 `pipeline` runs one retrieval pipeline and prints the same per-chunk
 format as `search`:
@@ -175,6 +176,8 @@ format as `search`:
 uv run python -m rag_playground pipeline --type naive    --question "Adam warmup"
 uv run python -m rag_playground pipeline --type advanced --question "shortcut connections resnet" --k 5
 uv run python -m rag_playground pipeline --type hybrid   --question "ViT-L/16" --k 5
+uv run python -m rag_playground pipeline --type graphrag --question "..." --k 5
+uv run python -m rag_playground pipeline --type agentic  --question "..." --k 5
 ```
 
 - **naive** — top-k vector search.
@@ -186,8 +189,17 @@ uv run python -m rag_playground pipeline --type hybrid   --question "ViT-L/16" -
   (`1/(60 + rank)`, 1-based ranks, a chunk in both lists keeps the
   summed score); the RRF score is printed and is not comparable with
   either single-index score.
+- **graphrag** — matches question entities in a small graph of papers,
+  architectures, and methods (edges extracted by an LLM, reviewed YAML at
+  `corpus/graph_edges.yaml`), takes hybrid seeds, and follows the
+  architecture-relation chain between them; edge chunks cite their source
+  paper and chunk.
+- **agentic** — an LLM controller loop: search, read the evidence, decide
+  whether it is enough, reformulate the query if not, stop on its own or
+  at the step limit. There is no rule-based fallback — a controller
+  failure fails loudly. Step 1 always searches with the question verbatim.
 
-## Planned ways to run (not implemented)
+## Ways to run
 
 ```bash
 # build shared indexes once
@@ -201,6 +213,8 @@ uv run python -m rag_playground compare --out results/
 # run one question through one type, showing retrieved evidence
 uv run python -m rag_playground ask --type hybrid --question Q3
 ```
+
+Both are implemented — see "Implemented: generation and comparison" below.
 
 Generation is optional: if no LLM is configured, `compare` still writes
 the retrieval-only comparison with answers marked "not generated".
@@ -220,7 +234,7 @@ uv run python -m rag_playground compare --out results/
 The generator is an OpenAI-compatible chat client. Model ID is pinned to
 `deepseek/deepseek-v4.1-flash-1017` via OpenRouter (owner decision,
 2026-12-22); temperature 0. Configure it with a gitignored `.env` at the
-repo root (copy `env.example`):
+repo root (copy `.env.example`):
 
 ```dotenv
 RAGPLAYGROUND_LLM_BASE_URL=https://openrouter.ai/api/v1
@@ -231,14 +245,14 @@ RAGPLAYGROUND_LLM_API_KEY=sk-or-v1-...
 Real environment variables win over `.env`. Pointing `BASE_URL` at a
 local OpenAI-compatible server (e.g. Ollama) needs no code changes.
 
-## Planned question interface (not implemented)
+## Implemented: question interface (slice 7)
 
-People using the demo should be able to choose one of the provided questions (Q1 to Q5) or type their own question. The planned interface is a small local web page in Python, not a multi-turn chat. Each question is answered on its own.
+People using the playground choose one of the provided questions (Q1 to Q5) or type their own. The interface is a small local web page in Python (stdlib `http.server`, no web framework), not a multi-turn chat. Each question is answered on its own.
 
 The page shows the five RAG types side by side for that question: retrieved evidence, steps, and timing, plus the answer if generation is on. For a provided question, it also shows whether the gold evidence was retrieved. A question someone types has no gold label, so those columns are left blank rather than guessed.
 
 ```bash
-# planned: open the local question interface
+# open the local question interface
 uv run python -m rag_playground ui
 ```
 
